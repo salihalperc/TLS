@@ -1,0 +1,27 @@
+{
+  "datazoo_num_classes": 183,
+  "splits": {
+    "train": {
+      "datazoo_total": 500000,
+      "ours_total": 500000,
+      "classes_with_identical_count": 81,
+      "zotero_ours": 131,
+      "zotero_datazoo": 232
+    },
+    "val": {
+      "datazoo_total": 200000,
+      "ours_total": 200000,
+      "classes_with_identical_count": 100,
+      "zotero_ours": 11,
+      "zotero_datazoo": 93
+    },
+    "test": {
+      "datazoo_total": 200000,
+      "ours_total": 200000,
+      "classes_with_identical_count": 4,
+      "zotero_ours": 0,
+      "zotero_datazoo": 81
+    }
+  },
+  "conclusion": "not reproduced"
+}

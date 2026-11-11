@@ -1,0 +1,4 @@
+Model,n_seeds,Train Macro-F1,Val Macro-F1,Test Macro-F1,Test Accuracy,Test Weighted-F1,Train Time (s),CPU ms / 1k flows,Parameters / Config
+Random Forest,1,0.9995 (re-fit),0.7223,0.6908,0.7472,0.7450,128.4,26.2,"100 trees, max_depth 30, min_samples_leaf 1"
+MLP (no dropout),5,0.4718 ± 0.0024,0.4591 ± 0.0022,0.4412 ± 0.0018,0.5194 ± 0.0022,0.5364 ± 0.0023,TBD,0.67,"60,343"
+1D-CNN,3,0.9131 (seed 1 retrain),0.8764 ± 0.0016,0.8485 ± 0.0028,0.8900 ± 0.0014,0.8910 ± 0.0013,957 / 1243 / 28806,158.8,"115,383"

@@ -1,0 +1,7 @@
+Variant,Train_Macro_F1,Val_Macro_F1,Test_Macro_F1,Early_Stop_Epoch,Final_Train_Loss
+1_Current_MLP,0.3355,0.3886,0.373,16,2.1703
+2_Logistic_Regression,0.1412,0.1414,0.1357,N/A,N/A
+3_MLP_No_Dropout,0.4445,0.4551,0.4353,16,1.6333
+4_MLP_Patience10_Epochs90,0.3516,0.4072,0.391,37,2.0631
+5_MLP_High_LR_0.003,0.3388,0.3971,0.3817,16,2.1424
+6_MLP_Low_LR_0.00033,0.333,0.3844,0.3687,29,2.1696

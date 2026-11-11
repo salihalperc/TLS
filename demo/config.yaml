@@ -1,0 +1,51 @@
+# Demo configuration (docs/demo_design.md). Only the keys used so far (M1-M3) are listed.
+flows:
+  n_packets: 30            # payload packets per flow for the CNN; must equal artifacts/ppi_config.json seq_len
+  idle_timeout_s: 285      # just above the largest in-PPI gap in train/val/test (284,793 ms, train;
+                           # results/demo_ppi_facts.json). The design's 30 s would split 1,960 train / 978 test flows.
+  quiet_trigger_s: 5       # <30-payload-packet flow quiet this long -> provisional CNN prediction (flow stays open)
+  ipt_rounding: floor      # floor | round | floor_timestamps. Stored IPTs are whole ms; WHICH rule the exporter used
+                           # is unverified: ipfixprobe PSTATS keeps us timestamps; the ms conversion happened in CESNET's
+                           # dataset build, which is not published. Provisional; decided on own traffic in M3 (VALIDATION.md).
+  active_timeout_s: 300    # export limit reported by the CESNET paper
+  max_flows: 2000          # evict the oldest idle flow when full
+  min_packets: 3           # inclusion rule: at least 3 packets (both directions)
+
+dataset:
+  fixture: results/fixtures/parity_500.npz   # raw datazoo inputs of 500 matched W-2021-41 test flows
+  labels_from: results/processed/test_data.npz
+  replay:
+    kind: stored_test      # stored_test (200,000 test flows, seeded random order) | fixture (500 flows)
+    seed: 0
+    interval_s: 0.5        # a new dataset flow starts every interval_s (replay time)
+    speed: 1.0             # replay time per wall-clock second
+    ack_in_gaps: true
+
+inference:
+  model: models/cnn.pt
+  tau: 0.5                 # top-1 probability below tau -> "uncertain" (display rule only)
+  threads: null            # torch CPU threads; null = torch default
+
+server:
+  host: 127.0.0.1
+  port: 8000
+  tick_s: 0.1              # pipeline step / inference batching interval
+  stats_every_s: 1.0
+  max_rows: 50             # rows sent in the snapshot (UI table length)
+  category_window_s: 300
+
+capture:                   # M3, demo/capture.py (dumpcap -> demo.capture live -> server)
+  iface: en0
+  bpf_filter: "tcp port 443"
+  snaplen: 2048            # KERNEL snaplen, must cover a ClientHello (~1.8 kB with post-quantum key shares; en0 has
+                           # TSO so an outgoing ClientHello can be one >1500-byte frame). demo/capture.py cuts every
+                           # other packet to its headers at once; `record` writes headers + ClientHello only.
+                           # Too small -> counts client_hello_truncated_by_snaplen (SNI missing, model unaffected).
+  max_client_hello_bytes: 16384
+  max_client_hello_segments: 8
+  dumpcap: null            # null = $DUMPCAP, PATH, then /Applications/Wireshark.app/Contents/MacOS/dumpcap
+  tshark: null             # same lookup ($TSHARK); only the parity test uses tshark
+
+sni_map:                   # reference label only (demo/sni_map.py)
+  domains: artifacts/sni_domains.json      # scripts/build_sni_map.py <- dataset servicemap.csv
+  wildcard_includes_apex: true             # "*.github.com" also matches "github.com" (our choice, not CESNET's rule)

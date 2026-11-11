@@ -1,0 +1,8 @@
+# Live demo (docs/demo_design.md section 12). Install on top of requirements.txt.
+fastapi==0.115.12
+starlette==0.46.2
+uvicorn==0.34.2
+websockets==15.0.1
+# M3 adds no Python package: capture uses Wireshark's dumpcap and the parity test uses tshark
+# (system install, Wireshark 4.6.9 on the dev laptop; found via config capture.dumpcap/tshark, $DUMPCAP/$TSHARK,
+# PATH or /Applications/Wireshark.app/Contents/MacOS). scapy is not used.

@@ -1,0 +1,41 @@
+# --- Python / tooling
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# --- secrets (no .env is used by this project)
+.env
+.env.*
+
+# --- Claude Code: personal settings stay local (.claude/settings.json and CLAUDE.md are committed on purpose)
+.claude/settings.local.json
+
+# --- raw dataset: CESNET-TLS22, downloaded by cesnet-datazoo (CC BY 4.0, see README)
+data/
+
+# --- large files (regenerate or download, see README "Large files")
+models/*.joblib
+results/runs/
+results/predictions/rf_preds.npz
+
+# --- own network traffic: never commit captures or anything derived from them (IPs, visited domains)
+*.pcap
+*.pcapng
+*.pcap.part
+*.cap
+demo/data/
+demo/tests/fixtures/
+demo/VALIDATION.md
+results/demo_ipt_rounding.json

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TLS Service Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>TLS service classification</h1>
+  <span id="mode" class="badge">DATASET</span>
+  <span class="meta" id="status-line">connecting…</span>
+  <button id="pause" type="button" aria-pressed="false">Pause</button>
+</header>
+<div id="banner" class="banner" hidden>Connection to the demo server lost. Reconnecting every 2 s…</div>
+
+<section class="kpis" aria-label="Live counters">
+  <div class="kpi"><div class="kpi-label">Flows seen</div><div class="kpi-value" id="k-seen">–</div>
+    <div class="kpi-sub" id="k-open">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label">Classified (final)</div><div class="kpi-value" id="k-final">–</div>
+    <div class="kpi-sub" id="k-prov">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label" id="k-acc-label">Running accuracy vs dataset label</div>
+    <div class="kpi-value" id="k-acc">–</div><div class="kpi-sub" id="k-top3">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label">Mean inference latency (per batch)</div>
+    <div class="kpi-value" id="k-lat">–</div><div class="kpi-sub" id="k-lat-off">&nbsp;</div></div>
+</section>
+
+<main class="grid">
+  <section class="panel table-panel" aria-label="Live flows">
+    <h2>Live flows <span class="hint">newest first · click a row for its packet sequence</span></h2>
+    <div class="table-wrap">
+      <table id="flows">
+        <thead><tr>
+          <th>Time</th><th>Server</th><th id="ref-head">Dataset label</th><th>Packets</th>
+          <th>CNN prediction</th><th>Confidence</th><th>RF</th><th>Match</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="panel" aria-label="Flow detail">
+      <h2>Flow detail <span class="hint" id="detail-id">select a row</span></h2>
+      <div id="detail-empty" class="empty">Click a flow in the table to see the 30-packet sequence the CNN reads.</div>
+      <div id="detail" hidden>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw sw-c2s"></i>client → server</span><span><i class="sw sw-s2c"></i>server → client</span>
+        </div>
+        <h3>Payload size (bytes) · above axis: client → server, below: server → client</h3>
+        <div class="chart chart-ppi"><canvas id="c-size" aria-label="Payload size per packet"></canvas></div>
+        <h3>Inter-packet time · log1p(ms), as the CNN sees it</h3>
+        <div class="chart chart-ppi"><canvas id="c-ipt" aria-label="Inter-packet time per packet"></canvas></div>
+        <h3 id="top3-title">Top-3 probabilities</h3>
+        <div class="chart chart-top3"><canvas id="c-top3" aria-label="Top-3 predicted services"></canvas></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Predicted categories">
+      <h2>Predicted categories <span class="hint" id="cat-window">final predictions, last 5 min</span></h2>
+      <div class="chart chart-cat"><canvas id="c-cat" aria-label="Flows per predicted category"></canvas></div>
+    </section>
+
+    <section class="panel" aria-label="Offline results">
+      <h2>Offline results <span class="hint" id="off-src"></span></h2>
+      <div id="offline">loading…</div>
+    </section>
+  </aside>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

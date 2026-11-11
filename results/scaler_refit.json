@@ -1,0 +1,38 @@
+{
+  "fit_rows": 500000,
+  "fit_source": "cesnet-datazoo stratified train_size=500000 sample of W-2021-40 train split (train-only)",
+  "mean": {
+    "log_BYTES": 7.974432983814239,
+    "log_BYTES_REV": 8.956886318362713,
+    "log_PACKETS": 2.831242218464613,
+    "log_PACKETS_REV": 2.8843106441545485,
+    "log_DURATION": 1.0930967003093777,
+    "log_PPI_LEN": 2.6894979011280538,
+    "log_PPI_DURATION": 0.6561006974428527,
+    "log_PPI_ROUNDTRIPS": 1.3837986075146198,
+    "log_bytes_per_pkt": 5.224327632717133,
+    "log_bytes_per_pkt_rev": 6.151953773272514,
+    "log_byte_ratio": 1.4279088573617102
+  },
+  "scale": {
+    "log_BYTES": 1.0185699774134118,
+    "log_BYTES_REV": 1.4033436691725423,
+    "log_PACKETS": 0.8343522737616272,
+    "log_PACKETS_REV": 1.0118462592927342,
+    "log_DURATION": 1.2548785658081267,
+    "log_PPI_LEN": 0.5016312850664773,
+    "log_PPI_DURATION": 1.0117989600738424,
+    "log_PPI_ROUNDTRIPS": 0.30689223421289463,
+    "log_bytes_per_pkt": 0.5974788780092511,
+    "log_bytes_per_pkt_rev": 0.6418635242353963,
+    "log_byte_ratio": 0.8537115916434069
+  },
+  "mean_all_zero": false,
+  "scale_all_one": false,
+  "check_mlp_seed1_test_macro_f1_on_datazoo_test_sample": 0.4402520119256326,
+  "check_logged_mlp_seed1_test_macro_f1": 0.43957996160837204,
+  "check_test_rows": 200000,
+  "sha256": "2551fe61a9aa8b9cbe54c682c306e82eef73986090d83bb0c8d7a0479ea4b466",
+  "saved_to": "results/scaler_refit_dz_sample.joblib",
+  "status": "fallback only; artifacts/scaler.joblib is the exact original scaler recovered in results/preprocessing_parity.json"
+}

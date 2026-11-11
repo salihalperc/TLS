@@ -1,0 +1,281 @@
+// Demo UI (docs/demo_design.md section 8). Plain JS + vendored Chart.js 4.4.1. All numbers come from the server.
+"use strict";
+
+const MAX_ROWS = 50;
+const rows = new Map();          // flow_id -> latest flow_update
+let selected = null;
+let detailTimer = null;
+let ws = null;
+
+const $ = (id) => document.getElementById(id);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const pct = (x, d = 1) => (x == null ? "–" : (100 * x).toFixed(d) + "%");
+const fmt = (n) => (n == null ? "–" : Number(n).toLocaleString("en-US"));
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// ---------------------------------------------------------------- charts
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+Chart.defaults.animation = false;
+function axisColors() {
+  return { ticks: { color: css("--text-secondary") }, grid: { color: css("--grid") }, border: { color: css("--border") } };
+}
+
+const labels30 = Array.from({ length: 30 }, (_, i) => String(i + 1));
+function ppiChart(canvas, yTitle, tooltipLabel, yTick) {
+  const ax = axisColors();
+  return new Chart(canvas, {
+    type: "bar",
+    data: { labels: labels30, datasets: [
+      { label: "client → server", data: [], backgroundColor: css("--series-1"), borderRadius: 4, borderSkipped: "start" },
+      { label: "server → client", data: [], backgroundColor: css("--series-2"), borderRadius: 4, borderSkipped: "start" },
+    ] },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: tooltipLabel } } },
+      scales: {
+        x: { stacked: true, ...ax, grid: { display: false }, ticks: { ...ax.ticks, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, title: { display: true, text: "payload packet #", color: css("--text-muted") } },
+        y: { stacked: true, ...ax, title: { display: false, text: yTitle }, ticks: { ...ax.ticks, callback: yTick } },
+      },
+      datasets: { bar: { categoryPercentage: 0.9, barPercentage: 0.9 } },
+    },
+  });
+}
+let cSize, cIpt, cTop3, cCat;
+let currentDetail = null;
+
+function initCharts() {
+  cSize = ppiChart($("c-size"), "bytes",
+    (ctx) => `${ctx.dataset.label}: ${Math.abs(ctx.raw)} bytes`, (v) => Math.abs(v));
+  cIpt = ppiChart($("c-ipt"), "log1p(ms)",
+    (ctx) => {
+      const ms = currentDetail ? currentDetail.ppi.ipt_ms[ctx.dataIndex] : null;
+      return `${ctx.dataset.label}: ${ms} ms (log1p = ${Number(ctx.raw).toFixed(2)})`;
+    }, (v) => v);
+  const ax = axisColors();
+  cTop3 = new Chart($("c-top3"), {
+    type: "bar",
+    data: { labels: [], datasets: [{ label: "probability", data: [], backgroundColor: css("--series-1"), borderRadius: 4, borderSkipped: "start" }] },
+    options: {
+      indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => pct(c.raw) } } },
+      scales: { x: { min: 0, max: 1, ...ax, ticks: { ...ax.ticks, callback: (v) => pct(v, 0) } },
+                y: { ...ax, grid: { display: false }, ticks: { ...ax.ticks, color: css("--text-primary") } } },
+    },
+  });
+  cCat = new Chart($("c-cat"), {
+    type: "bar",
+    data: { labels: [], datasets: [{ label: "flows", data: [], backgroundColor: css("--series-1"), borderRadius: 4, borderSkipped: "start" }] },
+    options: {
+      indexAxis: "y", maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.raw} flows` } } },
+      scales: { x: { beginAtZero: true, ...ax, ticks: { ...ax.ticks, precision: 0 } },
+                y: { ...ax, grid: { display: false }, ticks: { ...ax.ticks, color: css("--text-primary") } } },
+    },
+  });
+}
+
+function drawDetail(d) {
+  currentDetail = d;
+  const p = d.ppi, n = 30;
+  const c2s = Array(n).fill(null), s2c = Array(n).fill(null), i1 = Array(n).fill(null), i2 = Array(n).fill(null);
+  p.sizes.forEach((s, i) => {
+    const ipt = Math.log1p(Math.max(p.ipt_ms[i], 0));
+    if (p.directions[i] > 0) { c2s[i] = s; i1[i] = ipt; } else { s2c[i] = -s; i2[i] = ipt; }
+  });
+  cSize.data.datasets[0].data = c2s; cSize.data.datasets[1].data = s2c; cSize.update();
+  cIpt.data.datasets[0].data = i1; cIpt.data.datasets[1].data = i2; cIpt.update();
+  const top = d.cnn ? d.cnn.top3 : [];
+  cTop3.data.labels = top.map(([name, prob]) => `${name} · ${pct(prob)}`);
+  cTop3.data.datasets[0].data = top.map(([, prob]) => prob);
+  cTop3.update();
+  const prov = d.cnn && !d.cnn.final ? ` · provisional (n=${d.cnn.n_payload_packets}<${d.n_target || 30})` : "";
+  $("top3-title").textContent = d.cnn ? `Top-3 probabilities${prov}` : "Top-3 probabilities · not predicted yet";
+  $("detail-id").textContent = `${d.flow_id} · ${d.server} · ${d.n_payload_packets} payload packets · ${d.state}`;
+  $("detail-empty").hidden = true;
+  $("detail").hidden = false;
+}
+
+async function loadDetail(fid) {
+  try {
+    const r = await fetch(`/api/flow/${encodeURIComponent(fid)}`);
+    if (r.ok && selected === fid) drawDetail(await r.json());
+  } catch (e) { /* server gone; banner shows it */ }
+}
+
+function scheduleDetail(fid) {             // throttle refreshes of the selected flow
+  if (detailTimer) return;
+  detailTimer = setTimeout(() => { detailTimer = null; loadDetail(fid); }, 300);
+}
+
+// ---------------------------------------------------------------- table
+function renderRow(tr, f) {
+  tr.replaceChildren();
+  const t = new Date(f.first_seen);
+  tr.append(el("td", null, t.toLocaleTimeString("en-GB")));
+  tr.append(el("td", null, f.server));
+  let ref = f.reference_label ?? f.reference_sni ?? "–";
+  if (f.reference_kind === "sni" && f.reference_sni)   // live: show the SNI and the class it maps to (or none)
+    ref = f.reference_label ? `${f.reference_sni} → ${f.reference_label}` : `${f.reference_sni} (no class)`;
+  tr.append(el("td", "ref", ref));
+  const nPk = f.n_payload_packets ?? 0, nT = f.n_target ?? 30;
+  tr.append(el("td", nPk < nT && f.state !== "ended" ? "collecting" : null, `${Math.min(nPk, nT)} / ${nT}`));
+
+  const pred = el("td");
+  const conf = el("td");
+  const c = f.cnn;
+  tr.className = "";
+  if (!c) {
+    pred.append(el("span", "collecting", "collecting…"));
+  } else {
+    const name = el("span", "pred-name", c.top3[0][0] + (c.uncertain ? " ?" : ""));
+    pred.append(name);
+    if (!c.final) { tr.classList.add("provisional"); pred.append(el("span", "tag", `provisional (n<${nT})`)); }
+    if (c.uncertain) { tr.classList.add("uncertain"); pred.append(el("span", "tag", "uncertain")); }
+    pred.append(el("span", "pred-cat", c.category ?? ""));
+    pred.title = "Top-3: " + c.top3.map(([n, p]) => `${n} ${pct(p)}`).join(", ");
+    const wrap = el("div", "conf"), track = el("div", "conf-track"), fill = el("div", "conf-fill");
+    fill.style.width = `${(100 * c.top3[0][1]).toFixed(1)}%`;
+    track.append(fill); wrap.append(track, el("span", null, pct(c.top3[0][1], 0)));
+    conf.append(wrap);
+  }
+  tr.append(pred, conf);
+  tr.append(el("td", "match-na", f.rf ? f.rf.top3[0][0] : "–"));
+  const m = el("td");
+  if (f.match === true) { m.className = "match-yes"; m.textContent = "✓"; m.title = "match"; m.setAttribute("aria-label", "match"); }
+  else if (f.match === false) {
+    m.className = "match-no"; m.textContent = "✗";
+    m.title = `miss: predicted ${c.top3[0][0]}, reference ${f.reference_label}`;
+    m.setAttribute("aria-label", m.title);
+  } else { m.className = "match-na"; m.textContent = "–"; m.title = "no prediction or no reference"; }
+  tr.append(m);
+  if (f.flow_id === selected) tr.classList.add("selected");
+}
+
+function upsert(f, fresh) {
+  rows.set(f.flow_id, Object.assign(rows.get(f.flow_id) || {}, f));
+  const tbody = $("flows").tBodies[0];
+  let tr = tbody.querySelector(`tr[data-id="${CSS.escape(f.flow_id)}"]`);
+  if (!tr) {
+    tr = document.createElement("tr");
+    tr.dataset.id = f.flow_id;
+    tr.addEventListener("click", () => select(f.flow_id));
+    // newest first by first_seen_s
+    const before = [...tbody.rows].find((r) => (rows.get(r.dataset.id)?.first_seen_s ?? 0) < (f.first_seen_s ?? 0));
+    tbody.insertBefore(tr, before || null);
+    while (tbody.rows.length > MAX_ROWS) {
+      const last = tbody.rows[tbody.rows.length - 1];
+      rows.delete(last.dataset.id);
+      last.remove();
+    }
+    if (!tr.isConnected) return;           // older than every shown row
+  }
+  renderRow(tr, rows.get(f.flow_id));
+  if (fresh) tr.classList.add("fresh");
+  if (f.flow_id === selected) scheduleDetail(selected);
+  else if (selected === null && f.cnn && f.cnn.final) select(f.flow_id);   // never leave the detail panel empty
+}
+
+function select(fid) {
+  selected = fid;
+  for (const r of $("flows").tBodies[0].rows) r.classList.toggle("selected", r.dataset.id === fid);
+  loadDetail(fid);
+}
+
+// ---------------------------------------------------------------- KPIs, status, categories
+function showStats(s) {
+  $("k-seen").textContent = fmt(s.flows_seen);
+  $("k-open").textContent = `${fmt(s.open_flows)} open`;
+  $("k-final").textContent = fmt(s.flows_classified);
+  $("k-prov").textContent = `${fmt(s.provisional_predictions)} provisional predictions so far`;
+  $("k-acc").textContent = s.comparable ? `${fmt(s.matched)} / ${fmt(s.comparable)} = ${pct(s.running_accuracy, 0)}` : "–";
+  $("k-top3").textContent = s.comparable ? `top-3: ${fmt(s.top3_matched)} / ${fmt(s.comparable)} = ${pct(s.running_top3_accuracy, 0)}` : " ";
+  $("k-lat").textContent = s.mean_latency_ms == null ? "–" : `${s.mean_latency_ms.toFixed(1)} ms`;
+  const entries = Object.entries(s.category_counts || {});
+  const top = entries.slice(0, 8);
+  const other = entries.slice(8).reduce((a, [, v]) => a + v, 0);
+  if (other) top.push(["Other", other]);
+  cCat.data.labels = top.map(([k]) => k);
+  cCat.data.datasets[0].data = top.map(([, v]) => v);
+  cCat.update();
+  $("cat-window").textContent = `final predictions, last ${Math.round((s.category_window_s || 300) / 60)} min`;
+  if (s.status) showStatus(s.status);
+}
+
+function showStatus(st) {
+  $("mode").textContent = st.mode.toUpperCase();
+  const src = st.mode === "dataset" ? `CESNET-TLS22 test flows (${st.source}) · speed ${st.speed}×`
+                                    : `live capture on ${st.interface} (${st.bpf_filter})`;
+  $("status-line").textContent =
+    `${src} · model ${st.model} · quiet trigger ${st.quiet_trigger_s} s · IPT ${st.ipt_rounding}` +
+    (st.source_error ? ` · CAPTURE ERROR: ${st.source_error}` : "") +
+    (st.source_exhausted && !st.source_error ? " · source finished" : "");
+  $("ref-head").textContent = st.mode === "dataset" ? "Dataset label" : "SNI (reference)";
+  $("k-acc-label").textContent = st.mode === "dataset" ? "Running accuracy vs dataset label" : "Running accuracy vs SNI label";
+  const b = $("pause");
+  b.textContent = st.paused ? "Resume" : "Pause";
+  b.setAttribute("aria-pressed", String(st.paused));
+}
+
+$("pause").addEventListener("click", async () => {
+  const paused = $("pause").getAttribute("aria-pressed") !== "true";
+  try {
+    const r = await fetch("/api/pause", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ paused }) });
+    if (r.ok) showStatus(await r.json());
+  } catch (e) { /* banner */ }
+});
+
+// ---------------------------------------------------------------- offline panel
+async function loadOffline() {
+  const r = await fetch("/api/metrics");
+  const m = await r.json();
+  const box = $("offline");
+  box.replaceChildren();
+  const t = el("table", "off-table");
+  const head = el("tr");
+  ["Model", "Test macro-F1", "Test accuracy", "n"].forEach((h) => head.append(el("th", null, h)));
+  t.append(head);
+  const ms = (x) => (x.std == null ? x.mean.toFixed(4) : `${x.mean.toFixed(4)} ± ${x.std.toFixed(4)}`);
+  for (const mod of m.models) {
+    const tr = el("tr");
+    tr.append(el("td", null, mod.name + (mod.shown_live ? " (live)" : "")),
+              el("td", null, ms(mod.test_macro_f1)), el("td", null, ms(mod.test_accuracy)),
+              el("td", null, `${mod.test_macro_f1.n_seeds} ${mod.test_macro_f1.n_seeds === 1 ? "run" : "seeds"}`));
+    t.append(tr);
+  }
+  box.append(t);
+  box.append(el("div", "off-note",
+    `Train ${m.train_period} → test ${m.test_period} · ${fmt(m.num_classes)} services · ${fmt(m.test_flows)} test flows · ` +
+    `± = sample std over seeds. Live model: ${m.demo_model.tag} (test macro-F1 ${m.demo_model.test_macro_f1.toFixed(4)}).`));
+  $("off-src").textContent = `from ${m.source}`;
+  $("k-lat-off").textContent = `offline CPU: ${m.offline_cpu_ms_per_1k_flows.toFixed(1)} ms / 1,000 flows`;
+}
+
+// ---------------------------------------------------------------- websocket
+function connect() {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => { $("banner").hidden = true; };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type === "snapshot") {
+      rows.clear(); $("flows").tBodies[0].replaceChildren();
+      m.flows.forEach((f) => upsert(f, false));
+      showStatus(m.status); showStats(m.stats);
+    } else if (m.type === "flow_update") {
+      upsert(m, !rows.has(m.flow_id));
+    } else if (m.type === "stats") {
+      showStats(m);
+    }
+  };
+  ws.onclose = () => { $("banner").hidden = false; setTimeout(connect, 2000); };
+}
+
+initCharts();
+loadOffline().catch(() => { $("offline").textContent = "offline results unavailable"; });
+connect();

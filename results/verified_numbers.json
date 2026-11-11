@@ -1,0 +1,457 @@
+{
+  "splits": {
+    "train": 500000,
+    "val": 200000,
+    "test": 200000,
+    "train_plus_val": 700000,
+    "train_frac_of_train_val": 0.7142857142857143,
+    "val_frac_of_train_val": 0.2857142857142857,
+    "num_classes": 183,
+    "train_min_class_count": 64,
+    "train_classes_below_500": 47,
+    "test_zero_support_classes": [
+      "zotero"
+    ]
+  },
+  "class_weights_meta": {
+    "matches_1_over_sqrt_count_normalised_to_mean_1": true,
+    "matches_sklearn_balanced": false,
+    "min": 0.2206983119249344,
+    "max": 3.605290412902832,
+    "mean": 0.9999999982900307
+  },
+  "metrics": {
+    "cnn": {
+      "val_macro_f1": {
+        "mean": 0.8763729307388332,
+        "std_ddof1": 0.001574128187930229,
+        "n_seeds": 3,
+        "per_seed": [
+          0.8762830555304286,
+          0.8779900710612694,
+          0.8748456656248015
+        ]
+      },
+      "test_macro_f1": {
+        "mean": 0.8485390747013558,
+        "std_ddof1": 0.0027603107130106485,
+        "n_seeds": 3,
+        "per_seed": [
+          0.8485584661130651,
+          0.8512896386231857,
+          0.8457691193678166
+        ]
+      },
+      "test_accuracy": {
+        "mean": 0.8900333333333333,
+        "std_ddof1": 0.0014102334322137436,
+        "n_seeds": 3,
+        "per_seed": [
+          0.89086,
+          0.890835,
+          0.888405
+        ]
+      },
+      "test_weighted_f1": {
+        "mean": 0.8910369953797836,
+        "std_ddof1": 0.001306924209107395,
+        "n_seeds": 3,
+        "per_seed": [
+          0.8918961637752634,
+          0.8916818520317457,
+          0.8895329703323422
+        ]
+      },
+      "train_time_sec_per_seed": [
+        957.0370688438416,
+        1242.9413559436798,
+        28805.69771695137
+      ],
+      "val_to_test_drop_pp": 2.7833856037477345,
+      "val_to_test_drop_rel_pct": 3.1760287271780285
+    },
+    "mlp": {
+      "val_macro_f1": {
+        "mean": 0.4591152340233893,
+        "std_ddof1": 0.002226743973762528,
+        "n_seeds": 5,
+        "per_seed": [
+          0.45839391958667225,
+          0.4624452844500652,
+          0.45858324566252506,
+          0.45637618790584533,
+          0.45977753251183867
+        ]
+      },
+      "test_macro_f1": {
+        "mean": 0.4412219643793766,
+        "std_ddof1": 0.001799225729701149,
+        "n_seeds": 5,
+        "per_seed": [
+          0.43957996160837204,
+          0.4438010960695635,
+          0.44131419601281546,
+          0.43946985505812886,
+          0.44194471314800327
+        ]
+      },
+      "test_accuracy": {
+        "mean": 0.519377,
+        "std_ddof1": 0.002224394861529756,
+        "n_seeds": 5,
+        "per_seed": [
+          0.521215,
+          0.51963,
+          0.521455,
+          0.516,
+          0.518585
+        ]
+      },
+      "test_weighted_f1": {
+        "mean": 0.5364399891010265,
+        "std_ddof1": 0.0022653126807068076,
+        "n_seeds": 5,
+        "per_seed": [
+          0.5356806339312098,
+          0.5385796259915395,
+          0.5369156705284305,
+          0.5329213196410681,
+          0.5381026954128844
+        ]
+      },
+      "train_time_sec_per_seed": [
+        12.5,
+        12.5,
+        12.5,
+        12.5,
+        12.5
+      ],
+      "val_to_test_drop_pp": 1.7893269644012666,
+      "val_to_test_drop_rel_pct": 3.8973373824274162
+    },
+    "rf": {
+      "n_runs": 1,
+      "val_macro_f1": 0.7222762708022028,
+      "test_macro_f1": 0.6907518545361448,
+      "test_accuracy": 0.74722,
+      "test_weighted_f1": 0.7450204581165794,
+      "config_from_rf_metrics_json": {
+        "best_params": {
+          "max_depth": 30,
+          "min_samples_leaf": 1
+        },
+        "n_estimators": 100,
+        "avg_tree_depth": 30.0,
+        "train_time_sec": 128.35385417938232
+      },
+      "val_to_test_drop_pp": 3.1524416266057953,
+      "val_to_test_drop_rel_pct": 4.3645925444906375
+    },
+    "cnn_minus_rf_test_macro_f1_pp": 15.778722016521096
+  },
+  "training_logs": {
+    "cnn_seed1_log.csv": {
+      "epochs_run": 46,
+      "best_val_epoch": 41,
+      "sum_epoch_time_s": 957.0331814289093,
+      "median_epoch_time_s": 20.88788902759552,
+      "max_epoch_time_s": 26.403159141540527
+    },
+    "cnn_seed1_retrain_log.csv": {
+      "epochs_run": 46,
+      "best_val_epoch": 41,
+      "sum_epoch_time_s": 1009.7214086055756,
+      "median_epoch_time_s": 22.08092951774597,
+      "max_epoch_time_s": 25.14083194732666
+    },
+    "cnn_seed2_log.csv": {
+      "epochs_run": 50,
+      "best_val_epoch": 48,
+      "sum_epoch_time_s": 1242.9357528686523,
+      "median_epoch_time_s": 24.809751510620117,
+      "max_epoch_time_s": 36.99528193473816
+    },
+    "cnn_seed3_log.csv": {
+      "epochs_run": 50,
+      "best_val_epoch": 47,
+      "sum_epoch_time_s": 28805.69378876686,
+      "median_epoch_time_s": 160.3113090991974,
+      "max_epoch_time_s": 2991.3000767230988
+    },
+    "mlp_seed1_log.csv": {
+      "epochs_run": 50,
+      "best_val_epoch": 48,
+      "sum_epoch_time_s": 451.52531456947327,
+      "median_epoch_time_s": 8.785213589668274,
+      "max_epoch_time_s": 12.610502243041992
+    },
+    "mlp_seed2_log.csv": {
+      "epochs_run": 50,
+      "best_val_epoch": 49,
+      "sum_epoch_time_s": 443.11437487602234,
+      "median_epoch_time_s": 8.69085144996643,
+      "max_epoch_time_s": 10.431654214859009
+    },
+    "mlp_seed3_log.csv": {
+      "epochs_run": 49,
+      "best_val_epoch": 44,
+      "sum_epoch_time_s": 440.1772756576538,
+      "median_epoch_time_s": 8.833266019821167,
+      "max_epoch_time_s": 10.491868019104004
+    }
+  },
+  "training_logs_note": "cnn_seed*_log.csv come from src/train_nn.py (the CNN in the report). mlp_seed*_log.csv come from src/train_nn.py with the dropout FlowMLP, NOT the final no-dropout MLP (src/update_mlp_final.py), which logs no epochs/time.",
+  "params": {
+    "cnn_PacketCNN1D": 115383,
+    "mlp_final_no_dropout_FlowMLPFinal": 60343,
+    "mlp_dropout_FlowMLP_src_models": 57015
+  },
+  "mlp_train_macro_f1": {
+    "mean": 0.47182982129188755,
+    "std_ddof1": 0.0023710873224138565,
+    "n_seeds": 5,
+    "per_seed": [
+      0.47211116656794877,
+      0.4746267710753942,
+      0.47212199581800046,
+      0.4680444985796354,
+      0.4722446744184588
+    ]
+  },
+  "mlp_checkpoint_reproduces_saved_test_preds_fraction": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "cnn_train_macro_f1": {
+    "value": 0.9131425715908108,
+    "n_seeds": 1,
+    "source": "results/predictions/cnn_seed1_retrain_metrics.json"
+  },
+  "cnn_seed1_retrain_vs_logged": {
+    "val_macro_f1": {
+      "retrain": 0.8762830555304286,
+      "logged": 0.8762830555304286,
+      "diff": 0.0
+    },
+    "test_macro_f1": {
+      "retrain": 0.8485584661130651,
+      "logged": 0.8485584661130651,
+      "diff": 0.0
+    },
+    "test_accuracy": {
+      "retrain": 0.89086,
+      "logged": 0.89086,
+      "diff": 0.0
+    },
+    "test_pred_agreement": 1.0,
+    "train_time_sec": 1009.724488735199,
+    "epochs_run": 46
+  },
+  "inference_cpu_1k": {
+    "mlp_final_seed1": {
+      "mean_ms": 0.6718609996217614,
+      "runs_ms": [
+        0.6667090019618627,
+        0.6065829984436277,
+        0.7422909984597936
+      ]
+    },
+    "cnn_PacketCNN1D": {
+      "mean_ms": 158.80612466692887,
+      "runs_ms": [
+        160.1286250006524,
+        160.19070800030022,
+        156.09904099983396
+      ]
+    },
+    "cnn_weights": "models/cnn.pt (trained, seed 1)",
+    "torch_threads": 8,
+    "note": "RF latency is measured in scripts/rf_train_eval.py on the re-fitted RF."
+  },
+  "top5_confused_cnn_seed1": [
+    {
+      "true_service": "instagram",
+      "pred_service": "facebook-media",
+      "count_seed1": 319,
+      "true_test_support": 2901,
+      "share_of_true_class_pct": 11.0,
+      "count_seed2": 312,
+      "count_seed3": 269,
+      "true_provider": "facebook",
+      "pred_provider": "facebook",
+      "true_category": "Social",
+      "pred_category": "Streaming media"
+    },
+    {
+      "true_service": "google-ads",
+      "pred_service": "google-fonts",
+      "count_seed1": 270,
+      "true_test_support": 5604,
+      "share_of_true_class_pct": 4.8,
+      "count_seed2": 243,
+      "count_seed3": 264,
+      "true_provider": "google",
+      "pred_provider": "google",
+      "true_category": "Advertising",
+      "pred_category": "Streaming media"
+    },
+    {
+      "true_service": "office-365",
+      "pred_service": "outlook",
+      "count_seed1": 264,
+      "true_test_support": 7112,
+      "share_of_true_class_pct": 3.7,
+      "count_seed2": 282,
+      "count_seed3": 266,
+      "true_provider": "microsoft",
+      "pred_provider": "microsoft",
+      "true_category": "File sharing",
+      "pred_category": "Mail"
+    },
+    {
+      "true_service": "google-ads",
+      "pred_service": "google-www",
+      "count_seed1": 231,
+      "true_test_support": 5604,
+      "share_of_true_class_pct": 4.1,
+      "count_seed2": 217,
+      "count_seed3": 219,
+      "true_provider": "google",
+      "pred_provider": "google",
+      "true_category": "Advertising",
+      "pred_category": "Search"
+    },
+    {
+      "true_service": "google-ads",
+      "pred_service": "google-authentication",
+      "count_seed1": 202,
+      "true_test_support": 5604,
+      "share_of_true_class_pct": 3.6,
+      "count_seed2": 180,
+      "count_seed3": 204,
+      "true_provider": "google",
+      "pred_provider": "google",
+      "true_category": "Advertising",
+      "pred_category": "Authentication services"
+    }
+  ],
+  "mlp_sanity_csv": [
+    {
+      "Variant": "1_Current_MLP",
+      "Train_Macro_F1": 0.3355,
+      "Val_Macro_F1": 0.3886,
+      "Test_Macro_F1": 0.373,
+      "Early_Stop_Epoch": 16.0,
+      "Final_Train_Loss": 2.1703
+    },
+    {
+      "Variant": "2_Logistic_Regression",
+      "Train_Macro_F1": 0.1412,
+      "Val_Macro_F1": 0.1414,
+      "Test_Macro_F1": 0.1357,
+      "Early_Stop_Epoch": NaN,
+      "Final_Train_Loss": NaN
+    },
+    {
+      "Variant": "3_MLP_No_Dropout",
+      "Train_Macro_F1": 0.4445,
+      "Val_Macro_F1": 0.4551,
+      "Test_Macro_F1": 0.4353,
+      "Early_Stop_Epoch": 16.0,
+      "Final_Train_Loss": 1.6333
+    },
+    {
+      "Variant": "4_MLP_Patience10_Epochs90",
+      "Train_Macro_F1": 0.3516,
+      "Val_Macro_F1": 0.4072,
+      "Test_Macro_F1": 0.391,
+      "Early_Stop_Epoch": 37.0,
+      "Final_Train_Loss": 2.0631
+    },
+    {
+      "Variant": "5_MLP_High_LR_0.003",
+      "Train_Macro_F1": 0.3388,
+      "Val_Macro_F1": 0.3971,
+      "Test_Macro_F1": 0.3817,
+      "Early_Stop_Epoch": 16.0,
+      "Final_Train_Loss": 2.1424
+    },
+    {
+      "Variant": "6_MLP_Low_LR_0.00033",
+      "Train_Macro_F1": 0.333,
+      "Val_Macro_F1": 0.3844,
+      "Test_Macro_F1": 0.3687,
+      "Early_Stop_Epoch": 29.0,
+      "Final_Train_Loss": 2.1696
+    }
+  ],
+  "environment": {
+    "cpu": "Apple M2",
+    "ram_gb": 16.0,
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "versions": {
+      "cesnet-datazoo": "0.2.0",
+      "scikit-learn": "1.4.1.post1",
+      "torch": "2.2.1",
+      "numpy": "1.26.4"
+    }
+  },
+  "datazoo": {
+    "known_apps": 186,
+    "full_split_sizes": {
+      "Train": 4142643,
+      "Validation": 1035661,
+      "Test": 4821061
+    },
+    "full_train_frac_of_train_val": 0.7999999613773158,
+    "removed_classes": [
+      {
+        "app_code": 22,
+        "service": "apple-push",
+        "Train": 300,
+        "Validation": 75,
+        "Test": 0
+      },
+      {
+        "app_code": 45,
+        "service": "ctu-kosapi",
+        "Train": 339,
+        "Validation": 84,
+        "Test": 220
+      },
+      {
+        "app_code": 57,
+        "service": "eidentita",
+        "Train": 255,
+        "Validation": 64,
+        "Test": 255
+      }
+    ],
+    "apps_with_full_train_count_below_500": [
+      "apple-push",
+      "ctu-kosapi",
+      "eidentita"
+    ],
+    "min_full_train_count_of_kept_classes": 522,
+    "subsample_ratio_train_by_class_min_median_max": [
+      0.06812272490899636,
+      0.12077294685990338,
+      0.12260536398467432
+    ],
+    "zotero_counts_full_vs_ours": {
+      "full": {
+        "Train": 1923,
+        "Validation": 481,
+        "Test": 1972
+      },
+      "ours": {
+        "train": 131,
+        "val": 11,
+        "test": 0
+      }
+    }
+  }
+}

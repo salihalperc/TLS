@@ -1,0 +1,13 @@
+[
+  "log_BYTES",
+  "log_BYTES_REV",
+  "log_PACKETS",
+  "log_PACKETS_REV",
+  "log_DURATION",
+  "log_PPI_LEN",
+  "log_PPI_DURATION",
+  "log_PPI_ROUNDTRIPS",
+  "log_bytes_per_pkt",
+  "log_bytes_per_pkt_rev",
+  "log_byte_ratio"
+]
