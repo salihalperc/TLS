@@ -93,7 +93,9 @@ def plot_eda_ppi_lengths(df_raw: pd.DataFrame, save_path: str) -> None:
     if "PPI" not in df_raw.columns:
         return
 
-    lengths = [len(ppi[0]) for ppi in df_raw["PPI"].dropna() if isinstance(ppi, (list, tuple, np.ndarray)) and len(ppi) > 0]
+    # datazoo pads every PPI to 30 columns, so len(ppi[0]) is always 30; count real packets (direction != 0)
+    lengths = [int((np.asarray(ppi)[1] != 0).sum()) for ppi in df_raw["PPI"].dropna()
+               if isinstance(ppi, (list, tuple, np.ndarray)) and len(ppi) > 0]
 
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.hist(lengths, bins=range(1, 35), color="#8e44ad", alpha=0.7, edgecolor="black", align="left")

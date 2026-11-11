@@ -1,0 +1,25 @@
+{
+  "seq_len": 30,
+  "channel_order": [
+    "ipt",
+    "direction",
+    "size"
+  ],
+  "ipt_unit": "ms",
+  "ipt_transform": "log1p",
+  "size_divisor": 1500,
+  "padding_value": 0.0,
+  "clipping_bounds": null,
+  "ipt_negative_values": "clipped to 0 before log1p",
+  "direction_values": {
+    "client_to_server": 1,
+    "server_to_client": -1,
+    "padding": 0
+  },
+  "size_unit": "bytes, as delivered in the datazoo PPI size row (payload length per the CESNET dataset docs; not re-verified here)",
+  "size_clipping": null,
+  "packet_selection": "datazoo PPI as delivered (first 30 payload packets); no extra filtering",
+  "truncation": "first seq_len packets",
+  "dtype": "float32",
+  "verified_by": "scripts/check_preprocessing_parity.py -> results/preprocessing_parity.json"
+}

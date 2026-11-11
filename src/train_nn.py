@@ -93,6 +93,7 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
     )
 
     best_val_f1 = 0.0
+    best_epoch = None
     best_model_weights = None
     no_improve_epochs = 0
     logs = []
@@ -151,7 +152,10 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
         # Checkpoint Best Model
         if val_f1 > best_val_f1:
             best_val_f1 = val_f1
-            best_model_weights = model.state_dict().copy()
+            best_epoch = epoch
+            # deep copy: state_dict() returns references that later epochs update in place (the bug in the
+            # archived random-split run, which therefore evaluated last-epoch weights)
+            best_model_weights = {k: v.detach().clone() for k, v in model.state_dict().items()}
             no_improve_epochs = 0
         else:
             no_improve_epochs += 1
@@ -167,10 +171,7 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
     log_df = pd.DataFrame(logs)
     log_df.to_csv(os.path.join(log_dir, f"{tag}_log.csv"), index=False)
 
-    # NOTE (known bug, kept so re-runs stay comparable with the logged runs): best_model_weights is a
-    # shallow copy of state_dict(); its tensors are updated in place by later epochs, so the weights
-    # restored here are effectively the LAST-epoch weights, not the best-validation ones.
-    # Restore best weights and perform final evaluation
+    # Restore the best-validation-epoch weights (deep copy, see above) and perform the final evaluation
     if best_model_weights is not None:
         model.load_state_dict(best_model_weights)
 
@@ -224,6 +225,8 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
         "inference_time_1k_sec": inference_time_1k,
         "train_macro_f1": float(final_train_f1),
         "epochs_run": int(len(logs)),
+        "best_val_epoch": best_epoch,
+        "evaluated_weights": "best validation macro-F1 epoch (deep-copied state_dict)",
         "device": str(device),
         "val_macro_f1": float(final_val_f1),
         "test_macro_f1": float(final_test_f1),

@@ -1,0 +1,98 @@
+# Training commands (step 5, chronological split)
+
+Run from the repository root on branch `chrono-val`, **one command at a time, in this order** (parallel runs would
+distort the measured training times that go into the report). After each step run its check; continue only if it ends
+with `ALL CHECKS PASSED`.
+
+Before starting:
+
+```bash
+cd ~/Desktop/TLS
+git branch --show-current                       # chrono-val
+venv/bin/python tests/test_fit_on_train.py      # 6/6 passed: the data build is the committed one
+mkdir -p results/logs/stdout
+```
+
+- Keep the laptop on the power adapter with the lid open. This Mac's power settings put the system to sleep after
+  1 minute (`pmset -g`: `sleep 1`); every command below runs under `caffeinate -dims`, which prevents sleep while it
+  runs. (The archived run's CNN seed 3 took 28,806 s with a median epoch of 160 s against 21-25 s for seeds 1-2,
+  `results/archive_random_val/logs/cnn_seed{1,2,3}_log.csv` - most likely sleep or App Nap.)
+- Runtimes below are estimates from the archived random-split run on this laptop (sources given); the new run measures
+  its own times.
+- Each command also writes its console output to `results/logs/stdout/`.
+
+## 1. Random forest: grid search + final fit, then deterministic re-fit and save
+
+```bash
+caffeinate -dims venv/bin/python src/train_rf.py 2>&1 | tee results/logs/stdout/train_rf.log
+caffeinate -dims venv/bin/python scripts/rf_train_eval.py 2>&1 | tee results/logs/stdout/rf_train_eval.log
+venv/bin/python scripts/check_training_outputs.py rf
+```
+
+- **Runtime:** ≈ 10 min for `train_rf.py` (4 grid fits {max_depth 20, 30} × {min_samples_leaf 1, 5} + final fit;
+  archived final fit 128 s, `results/archive_random_val/predictions/rf_metrics.json` → `train_time_sec`) and
+  ≈ 5 min for `rf_train_eval.py` (archived: fit 101 s, save 70 s, `results/archive_random_val/rf_train_eval.json`).
+- **Writes:** `results/predictions/rf_metrics.json`, `rf_preds.npz` (labels only), `results/figures/rf_feature_importances.png`;
+  then `models/rf.joblib` (~1.2 GB, git-ignored), `results/rf_train_eval.json`, `results/predictions/rf_refit_preds.npz`.
+- **Check:** the re-fit must reproduce `train_rf.py`'s predictions exactly (fraction 1.0), use the grid's best params,
+  and the files must be newer than the data build.
+
+## 2. MLP: final configuration, 5 seeds
+
+```bash
+caffeinate -dims venv/bin/python src/update_mlp_final.py 2>&1 | tee results/logs/stdout/mlp_final.log
+venv/bin/python scripts/check_training_outputs.py mlp
+```
+
+- **Runtime:** ≈ 15-45 min for 5 seeds (≤ 30 epochs each, early stop after 3 epochs without improvement). Not measured
+  before: the archived `train_time_sec: 12.5` was a typed constant, now replaced by a measurement. Rough basis: the
+  archived `train_nn.py` MLP needed a median 8.8 s per epoch at batch size 512
+  (`results/archive_random_val/logs/mlp_seed1_log.csv`); this script uses batch size 256.
+- **Writes (per seed s = 1..5):** `models/checkpoints/temp_final_mlp_seed{s}.pt`, `results/predictions/mlp_seed{s}_preds.npz`
+  (labels only, val + test), `results/predictions/mlp_seed{s}_metrics.json` (measured `train_time_sec`, `epochs_run`,
+  `best_val_epoch`), `results/logs/mlp_final_seed{s}_log.csv`.
+- **Check:** 5 metrics files with a measured time, label-only predictions aligned with `results/processed`, checkpoints, logs.
+
+## 3. CNN: seeds 1, 2, 3 (weights + label-only predictions)
+
+```bash
+caffeinate -dims venv/bin/python src/train_nn.py --model cnn --seed 1 --tag cnn_seed1 --save-model models/cnn_seed1.pt 2>&1 | tee results/logs/stdout/cnn_seed1.log
+caffeinate -dims venv/bin/python src/train_nn.py --model cnn --seed 2 --tag cnn_seed2 --save-model models/cnn_seed2.pt 2>&1 | tee results/logs/stdout/cnn_seed2.log
+caffeinate -dims venv/bin/python src/train_nn.py --model cnn --seed 3 --tag cnn_seed3 --save-model models/cnn_seed3.pt 2>&1 | tee results/logs/stdout/cnn_seed3.log
+venv/bin/python scripts/check_training_outputs.py cnn
+```
+
+- **Runtime:** ≈ 17-22 min per seed, ≈ 1 h for three (archived seeds 1-2: 957 s and 1,243 s,
+  `results/archive_random_val/verified_numbers.json` → `metrics.cnn.train_time_sec_per_seed`; plus a final pass over
+  the 500,000 train flows for train macro-F1).
+- **Writes (per seed):** `models/cnn_seed{s}.pt` (config + state_dict), `results/predictions/cnn_seed{s}_preds.npz`
+  (labels only), `cnn_seed{s}_metrics.json` (now with `best_val_epoch` and `evaluated_weights`: the best-validation
+  epoch is evaluated, the shallow-copy bug is fixed), `results/logs/cnn_seed{s}_log.csv`.
+- **Check:** all three seeds present, weights load with 183 classes and the right seed, best epoch ≤ epochs run.
+- `models/cnn.pt` (the demo model) is **not** touched here; step 6 copies seed 1 to it together with the new artifacts.
+
+## 4. Per-day CNN evaluation on W-2021-41
+
+```bash
+caffeinate -dims venv/bin/python scripts/eval_cnn_per_day.py 2>&1 | tee results/logs/stdout/eval_cnn_per_day.log
+venv/bin/python scripts/check_training_outputs.py perday
+```
+
+- **Runtime:** ≈ 10-15 min (estimate: 7 days × 200,000 flows loaded from datazoo + 3 CNN forward passes each; the
+  smoke test with 2,000 flows per day took 2-4 s per day).
+- **Writes:** `results/cnn_per_day_test.json` (per day: flows, classes present, macro-F1 / accuracy / weighted F1 per
+  seed, mean ± std), `results/predictions/cnn_per_day_preds.npz` (labels only).
+- **Check:** 7 days, 200,000 flows each, 3 seeds.
+
+## Total
+
+≈ 1.5-2.5 h. Final check of everything:
+
+```bash
+venv/bin/python scripts/check_training_outputs.py all
+```
+
+Then report back; step 6 (verified numbers, tables, figures, artifacts, manifest, report, demo) continues from here.
+
+If a command fails, keep its log in `results/logs/stdout/` and do not re-run later steps; re-running a step overwrites
+only that step's files.

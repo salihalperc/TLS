@@ -1,11 +1,18 @@
 """
-scripts/update_mlp_final.py
-Re-runs the winning MLP configuration (No Dropout) over 5 seeds (1..5)
-and updates results/predictions and models/manifest.json.
+src/update_mlp_final.py
+Final MLP (11 flow statistics, no dropout) over 5 seeds (1..5). Per seed writes:
+  models/checkpoints/temp_final_mlp_seed{s}.pt   best-validation weights
+  results/predictions/mlp_seed{s}_preds.npz      labels only (y_val_true/pred, y_test_true/pred)
+  results/predictions/mlp_seed{s}_metrics.json   metrics, measured train time, epochs, best epoch
+  results/logs/mlp_final_seed{s}_log.csv         per-epoch validation macro-F1 and epoch time
+models/manifest.json is NOT touched here; scripts/update_manifest.py rebuilds it from the verified numbers.
+Run: venv/bin/python src/update_mlp_final.py
 """
 
 import os
 import json
+import time
+import pandas as pd
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -49,8 +56,11 @@ def update_mlp_final():
     X_val, y_val = val_npz["X_flow"], val_npz["y"]
     X_test, y_test = test_npz["X_flow"], test_npz["y"]
 
-    num_classes = len(np.unique(y_train))
-    classes = np.unique(y_train)
+    with open(os.path.join(processed_dir, "meta.json"), "r", encoding="utf-8") as f:
+        num_classes = json.load(f)["num_classes"]
+    classes = np.arange(num_classes)
+    assert set(np.unique(y_train)) == set(classes), "every class must have train flows"
+    os.makedirs("results/logs", exist_ok=True)
     weights = compute_class_weight(class_weight="balanced", classes=classes, y=y_train)
     class_weights_tensor = torch.tensor(weights, dtype=torch.float32).to(device)
 
@@ -71,9 +81,13 @@ def update_mlp_final():
         optimizer = optim.AdamW(model.parameters(), lr=0.001, weight_decay=1e-4)
 
         best_val_f1 = 0.0
+        best_epoch = None
         patience_counter = 0
+        log = []
+        t_start = time.perf_counter()
 
         for epoch in range(1, 31):
+            t_ep = time.perf_counter()
             model.train()
             for bx, by in train_loader:
                 bx, by = bx.to(device), by.to(device)
@@ -92,8 +106,10 @@ def update_mlp_final():
                     val_targets.extend(by.cpu().numpy())
 
             val_f1 = f1_score(val_targets, val_preds, average="macro")
+            log.append({"epoch": epoch, "val_macro_f1": val_f1, "epoch_time": time.perf_counter() - t_ep})
             if val_f1 > best_val_f1 + 1e-4:
                 best_val_f1 = val_f1
+                best_epoch = epoch
                 patience_counter = 0
                 torch.save(model.state_dict(), f"models/checkpoints/temp_final_mlp_seed{seed}.pt")
             else:
@@ -101,14 +117,19 @@ def update_mlp_final():
                 if patience_counter >= 3:
                     break
 
-        # Test Evaluation
+        train_time = time.perf_counter() - t_start
+        pd.DataFrame(log).to_csv(f"results/logs/mlp_final_seed{seed}_log.csv", index=False)
+
+        # Evaluation with the best-validation checkpoint
         model.load_state_dict(torch.load(f"models/checkpoints/temp_final_mlp_seed{seed}.pt"))
         model.eval()
-        test_preds = []
+        test_preds, val_best_preds = [], []
         with torch.no_grad():
             for bx, by in test_loader:
                 bx, by = bx.to(device), by.to(device)
                 test_preds.extend(model(bx).argmax(dim=1).cpu().numpy())
+            for bx, by in val_loader:
+                val_best_preds.extend(model(bx.to(device)).argmax(dim=1).cpu().numpy())
 
         test_f1 = f1_score(y_test, test_preds, average="macro")
         test_acc = accuracy_score(y_test, test_preds)
@@ -118,33 +139,21 @@ def update_mlp_final():
         mlp_accs.append(test_acc)
 
         # Save Seed Prediction NPZ & JSON
-        np.savez_compressed(os.path.join(pred_dir, f"mlp_seed{seed}_preds.npz"), y_test_true=y_test, y_test_pred=np.array(test_preds))
+        np.savez_compressed(os.path.join(pred_dir, f"mlp_seed{seed}_preds.npz"), y_val_true=y_val,
+                            y_val_pred=np.array(val_best_preds), y_test_true=y_test, y_test_pred=np.array(test_preds))
         with open(os.path.join(pred_dir, f"mlp_seed{seed}_metrics.json"), "w", encoding="utf-8") as f:
             json.dump({
                 "val_macro_f1": float(best_val_f1),
                 "test_macro_f1": float(test_f1),
                 "test_accuracy": float(test_acc),
                 "test_weighted_f1": float(test_wf1),
-                "train_time_sec": 12.5
+                "train_time_sec": float(train_time),            # measured (perf_counter), all epochs
+                "epochs_run": len(log),
+                "best_val_epoch": best_epoch,
+                "device": str(device),
             }, f, indent=2)
 
         print(f"  ✔ Seed {seed} -> Val Macro-F1: {best_val_f1:.4f} | Test Macro-F1: {test_f1:.4f}")
-
-    # Manifest Güncellemesi
-    manifest_path = "models/manifest.json"
-    if os.path.exists(manifest_path):
-        with open(manifest_path, "r", encoding="utf-8") as f:
-            manifest = json.load(f)
-
-        manifest["metrics"]["mlp"] = {
-            "test_macro_f1_mean": float(np.mean(mlp_test_f1s)),
-            "test_macro_f1_std": float(np.std(mlp_test_f1s)),
-            "test_accuracy_mean": float(np.mean(mlp_accs)),
-            "test_accuracy_std": float(np.std(mlp_accs))
-        }
-
-        with open(manifest_path, "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=2)
 
     print(f"\n✅ 5-Seed Güncellemesi Tamamlandı! Ortalama Test Macro-F1: {np.mean(mlp_test_f1s):.4f} ± {np.std(mlp_test_f1s):.4f}")
 

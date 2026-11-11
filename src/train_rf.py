@@ -94,7 +94,6 @@ def train_random_forest(config_path: str = "config.yaml") -> None:
 
     # Validation Predictions & Metrics
     val_preds = final_rf.predict(X_val)
-    val_proba = final_rf.predict_proba(X_val).astype(np.float32)
     val_macro_f1 = f1_score(y_val, val_preds, average="macro")
     val_acc = accuracy_score(y_val, val_preds)
 
@@ -106,7 +105,6 @@ def train_random_forest(config_path: str = "config.yaml") -> None:
 
     # Test Predictions & Metrics
     test_preds = final_rf.predict(X_test)
-    test_proba = final_rf.predict_proba(X_test).astype(np.float32)
     test_macro_f1 = f1_score(y_test, test_preds, average="macro")
     test_acc = accuracy_score(y_test, test_preds)
     test_weighted_f1 = f1_score(y_test, test_preds, average="weighted")
@@ -122,8 +120,8 @@ def train_random_forest(config_path: str = "config.yaml") -> None:
     # Save Predictions & Metrics
     np.savez_compressed(
         os.path.join(pred_dir, "rf_preds.npz"),
-        y_val_true=y_val, y_val_pred=val_preds, y_val_proba=val_proba,
-        y_test_true=y_test, y_test_pred=test_preds, y_test_proba=test_proba
+        y_val_true=y_val, y_val_pred=val_preds,             # labels only (probabilities were never read)
+        y_test_true=y_test, y_test_pred=test_preds
     )
 
     depths = [estimator.tree_.max_depth for estimator in final_rf.estimators_]

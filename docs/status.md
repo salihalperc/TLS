@@ -41,6 +41,20 @@
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
 - Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
 
+## Chronological validation rebuild (Nov 11, branch chrono-val) - AT THE GATE (step 4 of 9)
+- Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
+  val = Sun 20211010 (datazoo VALIDATION_DATES), test = W-2021-41; seeded uniform subsets 500k/200k/200k, random_state 420;
+  apps with < 500 flows on all train dates removed (datazoo, before subsampling).
+- Old random-split results -> results/archive_random_val/ (README there). Old processed npz stay in commit 53e2bb7.
+- src/data.py + src/preprocess.py rebuild results/processed/ (X_ppi, X_flow_raw, X_flow, y, meta.json, scaler.joblib,
+  label_map.json) in < 1 min; tests/test_fit_on_train.py 6/6 (scaler/class weights from train only, chronology,
+  sizes, datazoo rebuild identical; indices also identical with the datazoo cache bypassed).
+- Training code fixed before retraining: train_nn.py best-weights deep copy; update_mlp_final.py measures train time
+  (the archived 12.5 s was typed), saves val preds and epoch logs, no longer edits the manifest; train_rf.py label-only preds.
+- New: scripts/eval_cnn_per_day.py, scripts/check_training_outputs.py, docs/training_commands.md (the user runs step 5).
+- Until step 6, artifacts/ and models/ are still the archived set (old class index order), so tests that combine them
+  with the new processed data or with archived files fail; this is expected and resolved in steps 6-8.
+
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).
 - CNN prediction files (results/predictions/cnn_seed*_preds.npz) rewritten label-only (y_val/test_true/pred; labels checked identical), probability arrays dropped (never read); src/train_nn.py now saves labels only. MLP checkpoints moved results/temp_*.pt -> models/checkpoints/ (paths fixed in 5 scripts + report).
