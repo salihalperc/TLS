@@ -3,7 +3,8 @@ src/update_mlp_final.py
 Final MLP (11 flow statistics, no dropout) over 5 seeds (1..5). Per seed writes:
   models/checkpoints/temp_final_mlp_seed{s}.pt   best-validation weights
   results/predictions/mlp_seed{s}_preds.npz      labels only (y_val_true/pred, y_test_true/pred)
-  results/predictions/mlp_seed{s}_metrics.json   metrics, measured train time, epochs, best epoch
+  results/predictions/mlp_seed{s}_metrics.json   metrics, measured train time, epochs, best epoch,
+                                                 max_epochs / patience_es (config.yaml nn.epochs / nn.patience_es)
   results/logs/mlp_final_seed{s}_log.csv         per-epoch validation macro-F1 and epoch time
 models/manifest.json is NOT touched here; scripts/update_manifest.py rebuilds it from the verified numbers.
 Run: venv/bin/python src/update_mlp_final.py
@@ -12,6 +13,7 @@ Run: venv/bin/python src/update_mlp_final.py
 import os
 import json
 import time
+import yaml
 import pandas as pd
 import torch
 import torch.nn as nn
@@ -42,7 +44,13 @@ class FlowMLPFinal(nn.Module):
         return self.net(x)
 
 
-def update_mlp_final():
+def update_mlp_final(config_path: str = "config.yaml"):
+    # Stopping rule shared with the CNN (src/train_nn.py): config.yaml nn.epochs and nn.patience_es
+    with open(config_path, "r", encoding="utf-8") as f:
+        nn_cfg = yaml.safe_load(f)["nn"]
+    max_epochs = int(nn_cfg["epochs"])
+    patience_es = int(nn_cfg["patience_es"])
+
     processed_dir = "results/processed"
     pred_dir = "results/predictions"
     os.makedirs(pred_dir, exist_ok=True)
@@ -86,7 +94,7 @@ def update_mlp_final():
         log = []
         t_start = time.perf_counter()
 
-        for epoch in range(1, 31):
+        for epoch in range(1, max_epochs + 1):
             t_ep = time.perf_counter()
             model.train()
             for bx, by in train_loader:
@@ -107,14 +115,14 @@ def update_mlp_final():
 
             val_f1 = f1_score(val_targets, val_preds, average="macro")
             log.append({"epoch": epoch, "val_macro_f1": val_f1, "epoch_time": time.perf_counter() - t_ep})
-            if val_f1 > best_val_f1 + 1e-4:
+            if val_f1 > best_val_f1:
                 best_val_f1 = val_f1
                 best_epoch = epoch
                 patience_counter = 0
                 torch.save(model.state_dict(), f"models/checkpoints/temp_final_mlp_seed{seed}.pt")
             else:
                 patience_counter += 1
-                if patience_counter >= 3:
+                if patience_counter >= patience_es:
                     break
 
         train_time = time.perf_counter() - t_start
@@ -148,6 +156,8 @@ def update_mlp_final():
                 "test_accuracy": float(test_acc),
                 "test_weighted_f1": float(test_wf1),
                 "train_time_sec": float(train_time),            # measured (perf_counter), all epochs
+                "max_epochs": max_epochs,                     # config.yaml nn.epochs
+                "patience_es": patience_es,                   # config.yaml nn.patience_es
                 "epochs_run": len(log),
                 "best_val_epoch": best_epoch,
                 "device": str(device),

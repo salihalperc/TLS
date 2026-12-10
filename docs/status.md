@@ -52,6 +52,9 @@
 - Training code fixed before retraining: train_nn.py best-weights deep copy; update_mlp_final.py measures train time
   (the archived 12.5 s was typed), saves val preds and epoch logs, no longer edits the manifest; train_rf.py label-only preds.
 - New: scripts/eval_cnn_per_day.py, scripts/check_training_outputs.py, docs/training_commands.md (the user runs step 5).
+- Before step 5: MLP stopping rule aligned with CNN (epochs, patience_es, strict improvement), from config.yaml.
+  Remaining MLP/CNN training differences listed in docs/training_commands.md; report them in step 6.
+  docs/project_report.md:83 is stale (≤ 30 epochs, patience 3); fix in step 6 from the metrics files.
 - Until step 6, artifacts/ and models/ are still the archived set (old class index order), so tests that combine them
   with the new processed data or with archived files fail; this is expected and resolved in steps 6-8.
 

@@ -7,11 +7,16 @@ with `ALL CHECKS PASSED`.
 Before starting:
 
 ```bash
-cd ~/Desktop/TLS
-git branch --show-current                       # chrono-val
-venv/bin/python tests/test_fit_on_train.py      # 6/6 passed: the data build is the committed one
+cd ~/Projects/TLS
+git branch --show-current                          # chrono-val
+set -o pipefail
+git status --short                                 # only results/logs/ may be untracked
+venv/bin/python -u tests/test_fit_on_train.py      # 6/6 passed: the data build is the committed one
 mkdir -p results/logs/stdout
+git rev-parse HEAD > results/logs/stdout/commit.txt
 ```
+
+- `set -o pipefail` applies only to the current terminal window: run every command below in that same window.
 
 - Keep the laptop on the power adapter with the lid open. This Mac's power settings put the system to sleep after
   1 minute (`pmset -g`: `sleep 1`); every command below runs under `caffeinate -dims`, which prevents sleep while it
@@ -24,9 +29,9 @@ mkdir -p results/logs/stdout
 ## 1. Random forest: grid search + final fit, then deterministic re-fit and save
 
 ```bash
-caffeinate -dims venv/bin/python src/train_rf.py 2>&1 | tee results/logs/stdout/train_rf.log
-caffeinate -dims venv/bin/python scripts/rf_train_eval.py 2>&1 | tee results/logs/stdout/rf_train_eval.log
-venv/bin/python scripts/check_training_outputs.py rf
+caffeinate -dims venv/bin/python -u src/train_rf.py 2>&1 | tee results/logs/stdout/train_rf.log
+caffeinate -dims venv/bin/python -u scripts/rf_train_eval.py 2>&1 | tee results/logs/stdout/rf_train_eval.log
+venv/bin/python -u scripts/check_training_outputs.py rf
 ```
 
 - **Runtime:** ≈ 10 min for `train_rf.py` (4 grid fits {max_depth 20, 30} × {min_samples_leaf 1, 5} + final fit;
@@ -40,26 +45,29 @@ venv/bin/python scripts/check_training_outputs.py rf
 ## 2. MLP: final configuration, 5 seeds
 
 ```bash
-caffeinate -dims venv/bin/python src/update_mlp_final.py 2>&1 | tee results/logs/stdout/mlp_final.log
-venv/bin/python scripts/check_training_outputs.py mlp
+caffeinate -dims venv/bin/python -u src/update_mlp_final.py 2>&1 | tee results/logs/stdout/mlp_final.log
+venv/bin/python -u scripts/check_training_outputs.py mlp
 ```
 
-- **Runtime:** ≈ 15-45 min for 5 seeds (≤ 30 epochs each, early stop after 3 epochs without improvement). Not measured
-  before: the archived `train_time_sec: 12.5` was a typed constant, now replaced by a measurement. Rough basis: the
-  archived `train_nn.py` MLP needed a median 8.8 s per epoch at batch size 512
-  (`results/archive_random_val/logs/mlp_seed1_log.csv`); this script uses batch size 256.
+- **Stopping rule:** same as the CNN, read from `config.yaml`: ≤ 50 epochs (`nn.epochs`), early stop after 5 epochs
+  without validation macro-F1 improvement (`nn.patience_es`). Previously hardcoded as 30 / 3.
+- **Runtime:** worst case (no early stop) 5 seeds × 50 epochs; at the archived median 8.8 s per epoch that is ≈ 37 min,
+  and likely more, since this script uses batch size 256 (twice the optimizer steps per epoch). Basis: the archived
+  `train_nn.py` MLP at batch size 512 (`results/archive_random_val/logs/mlp_seed1_log.csv`, median `epoch_time`
+  8.79 s over 50 epochs). Not measured before: the archived `train_time_sec: 12.5` was a typed constant, now replaced
+  by a measurement.
 - **Writes (per seed s = 1..5):** `models/checkpoints/temp_final_mlp_seed{s}.pt`, `results/predictions/mlp_seed{s}_preds.npz`
   (labels only, val + test), `results/predictions/mlp_seed{s}_metrics.json` (measured `train_time_sec`, `epochs_run`,
-  `best_val_epoch`), `results/logs/mlp_final_seed{s}_log.csv`.
+  `best_val_epoch`, and the stopping rule used: `max_epochs`, `patience_es`), `results/logs/mlp_final_seed{s}_log.csv`.
 - **Check:** 5 metrics files with a measured time, label-only predictions aligned with `results/processed`, checkpoints, logs.
 
 ## 3. CNN: seeds 1, 2, 3 (weights + label-only predictions)
 
 ```bash
-caffeinate -dims venv/bin/python src/train_nn.py --model cnn --seed 1 --tag cnn_seed1 --save-model models/cnn_seed1.pt 2>&1 | tee results/logs/stdout/cnn_seed1.log
-caffeinate -dims venv/bin/python src/train_nn.py --model cnn --seed 2 --tag cnn_seed2 --save-model models/cnn_seed2.pt 2>&1 | tee results/logs/stdout/cnn_seed2.log
-caffeinate -dims venv/bin/python src/train_nn.py --model cnn --seed 3 --tag cnn_seed3 --save-model models/cnn_seed3.pt 2>&1 | tee results/logs/stdout/cnn_seed3.log
-venv/bin/python scripts/check_training_outputs.py cnn
+caffeinate -dims venv/bin/python -u src/train_nn.py --model cnn --seed 1 --tag cnn_seed1 --save-model models/cnn_seed1.pt 2>&1 | tee results/logs/stdout/cnn_seed1.log
+caffeinate -dims venv/bin/python -u src/train_nn.py --model cnn --seed 2 --tag cnn_seed2 --save-model models/cnn_seed2.pt 2>&1 | tee results/logs/stdout/cnn_seed2.log
+caffeinate -dims venv/bin/python -u src/train_nn.py --model cnn --seed 3 --tag cnn_seed3 --save-model models/cnn_seed3.pt 2>&1 | tee results/logs/stdout/cnn_seed3.log
+venv/bin/python -u scripts/check_training_outputs.py cnn
 ```
 
 - **Runtime:** ≈ 17-22 min per seed, ≈ 1 h for three (archived seeds 1-2: 957 s and 1,243 s,
@@ -74,8 +82,8 @@ venv/bin/python scripts/check_training_outputs.py cnn
 ## 4. Per-day CNN evaluation on W-2021-41
 
 ```bash
-caffeinate -dims venv/bin/python scripts/eval_cnn_per_day.py 2>&1 | tee results/logs/stdout/eval_cnn_per_day.log
-venv/bin/python scripts/check_training_outputs.py perday
+caffeinate -dims venv/bin/python -u scripts/eval_cnn_per_day.py 2>&1 | tee results/logs/stdout/eval_cnn_per_day.log
+venv/bin/python -u scripts/check_training_outputs.py perday
 ```
 
 - **Runtime:** ≈ 10-15 min (estimate: 7 days × 200,000 flows loaded from datazoo + 3 CNN forward passes each; the
@@ -84,12 +92,35 @@ venv/bin/python scripts/check_training_outputs.py perday
   seed, mean ± std), `results/predictions/cnn_per_day_preds.npz` (labels only).
 - **Check:** 7 days, 200,000 flows each, 3 seeds.
 
+## Known differences between MLP and CNN training
+
+The stopping rule (max epochs `nn.epochs`, patience `nn.patience_es`, improvement test `val_f1 > best_val_f1`) is now
+identical for both models and read from `config.yaml`. The remaining differences are kept as they are:
+
+| Item | MLP (`src/update_mlp_final.py`) | CNN (`src/train_nn.py`) |
+|---|---|---|
+| Batch size | 256 train (:75), 512 val/test (:76-77), hardcoded | `nn.batch_size` = 512 for train/val/test (:84-87) |
+| Optimizer / weight decay | AdamW, lr 0.001, wd 1e-4 (decoupled), hardcoded (:89) | Adam, `nn.lr` 0.001, `nn.weight_decay` 1e-4 (L2 in the gradient) (:90) |
+| LR scheduler | none | ReduceLROnPlateau, mode max, factor 0.5, patience `nn.patience_lr` = 2 (:91-93, stepped at :137) |
+| Loss weighting | CrossEntropyLoss, sklearn `compute_class_weight("balanced")` = N/(K·n_c) on `y_train` (:72, :88) | CrossEntropyLoss, `meta.json` `class_weights` = 1/sqrt(n_c), mean 1 (:63, :89; `src/preprocess.py:207`) |
+| Best weights | best-validation `state_dict` saved to disk with `torch.save` (:122), reloaded before evaluation (:132) | deep copy in memory (:158), restored before evaluation (:176) |
+
 ## Total
 
-≈ 1.5-2.5 h. Final check of everything:
+Estimate, from the archived runtimes cited in each section (the new run measures its own times):
+
+| Step | Low | High |
+|---|---|---|
+| 1. RF | 15 min (≈ 10 + ≈ 5) | 15 min |
+| 2. MLP | 5 seeds × 6 epochs (earliest stop with patience 5) × 8.79 s ≈ 264 s ≈ 4 min | worst case 5 seeds × 50 epochs × 8.79 s ≈ 2,198 s ≈ 37 min; ≈ 73 min if batch size 256 doubles the epoch time |
+| 3. CNN | 3 × 17 min = 51 min | 3 × 22 min = 66 min |
+| 4. Per-day | 10 min | 15 min |
+| **Total** | **≈ 80 min ≈ 1.3 h** | **≈ 133 min ≈ 2.2 h (≈ 169 min ≈ 2.8 h with the doubled MLP epoch time)** |
+
+So plan for ≈ 1.3-2.8 h. Final check of everything:
 
 ```bash
-venv/bin/python scripts/check_training_outputs.py all
+venv/bin/python -u scripts/check_training_outputs.py all
 ```
 
 Then report back; step 6 (verified numbers, tables, figures, artifacts, manifest, report, demo) continues from here.
