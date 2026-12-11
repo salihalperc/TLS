@@ -41,7 +41,7 @@
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
 - Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
 
-## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 9 COMMITTED (Dec 11), NOT MERGED (see step 9)
+## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 9 DONE (Dec 11)
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
   val = Sun 20211010 (datazoo VALIDATION_DATES), test = W-2021-41; seeded uniform subsets 500k/200k/200k, random_state 420;
   apps with < 500 flows on all train dates removed (datazoo, before subsampling).
@@ -143,7 +143,7 @@
   archived-run tools (not re-run).
 - Tests unchanged vs step 7 (demo dataset_parity 5/7 and server 1/2 still FAIL, step 9).
 
-### Step 9 (Dec 11): demo fixes and docs - committed on chrono-val, merge BLOCKED
+### Step 9 (Dec 11): demo fixes and docs
 - Timeouts from data: scripts/check_demo_ppi_facts.py adds `*.max_ppi_span_ms`, `*.flows_with_ppi_span_gt_300000ms`,
   `max_ppi_span_ms_all_splits` (318,282 ms, val) to results/demo_ppi_facts.json. demo/config.yaml: idle_timeout_s 300
   (= ceil(max_ipt_ms_all_splits)), active_timeout_s 300 -> 319 (= ceil(max_ppi_span_ms_all_splits)); wrong
@@ -157,12 +157,12 @@
 - Docs: demo_design.md §0/§2 P5/§4/§5/§10/§11/§12/§15; training_commands.md status; CLAUDE.md -> status.md +
   training_commands.md; ann_fix_prompts.md marked ARCHIVED. Report §3.3 class arithmetic, cleaning TBD deleted,
   CNN lower-bound sentence (report + README).
-- Privacy check: no pcap, fixtures, demo/data, data/, rf.joblib, VALIDATION.md, demo_ipt_rounding.json tracked; IPs
-  only 127.0.0.1 and synthetic 10.x in demo tests (RFC 1918; line "Synthetic test IPs now in documentation ranges"
-  below is only partly true); domains only synthetic test SNIs, references and the public servicemap
-  (artifacts/sni_domains.json). **FAIL: results/processed/train_data.npz is 57.5 MB tracked as a plain blob (added in
-  b5e2778; main has a 31.8 MB version).** GitHub warns above 50 MB. Merge NOT done; needs a decision (Git LFS, or
-  untrack and rebuild via src/preprocess.py, with history rewrite of the chrono-val commits).
+- Privacy check: no pcap, fixtures, demo/data, data/, rf.joblib, VALIDATION.md, demo_ipt_rounding.json tracked.
+  Test IPs are synthetic: RFC 5737 documentation ranges, RFC 1918 private (10.x) and loopback; no captured addresses.
+  Domains only synthetic test SNIs, references and the public servicemap (artifacts/sni_domains.json).
+- results/processed/train_data.npz is 57.5 MB (tracked, GitHub warns > 50 MB); it can be rebuilt bit-identically from
+  datazoo (tests/test_fit_on_train.py); untracking it is an open option. User decision (Dec 11): accepted as is
+  (already on origin since b5e2778; data CC BY 4.0, attribution in NOTICE.md); no LFS, no history rewrite.
 - Next after the merge: M3 manual live tests (own-traffic parity pcap, rehearsal pcap, ipt_rounding choice), M4, M5.
 
 ### Open questions after step 6
@@ -190,7 +190,8 @@
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).
 - CNN prediction files (results/predictions/cnn_seed*_preds.npz) rewritten label-only (y_val/test_true/pred; labels checked identical), probability arrays dropped (never read); src/train_nn.py now saves labels only. MLP checkpoints moved results/temp_*.pt -> models/checkpoints/ (paths fixed in 5 scripts + report).
 - Kept out of git: data/, models/rf.joblib, rf_preds.npz (52 MB, with probabilities), own captures (*.pcap*, demo/tests/fixtures/, demo/data/, demo/VALIDATION.md, results/demo_ipt_rounding.json). Tests needing them SKIP with the reason.
-- docs/ann_fix_prompts.md moved from the repo root. Synthetic test IPs now in documentation ranges (RFC 5737).
+- docs/ann_fix_prompts.md moved from the repo root. Test IPs are synthetic: RFC 5737 documentation ranges, RFC 1918
+  private (10.x) and loopback; no captured addresses.
 
 ## Never do
 - Write a number from memory or hardcode one in a script; if unknown, write TBD.
