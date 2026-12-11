@@ -53,6 +53,7 @@ def offline_metrics() -> dict:
         "source": "results/verified_numbers.json",
         "num_classes": v["splits"]["num_classes"],
         "train_period": data_cfg["train_period_name"],
+        "val_period": data_cfg["val_period_name"],
         "test_period": data_cfg["test_period_name"],
         "test_flows": v["splits"]["test"],
         "models": [
@@ -64,11 +65,23 @@ def offline_metrics() -> dict:
             {"name": "MLP (flow stats)", "shown_live": False,
              "test_macro_f1": seeds(m["mlp"], "test_macro_f1"), "test_accuracy": seeds(m["mlp"], "test_accuracy")},
         ],
-        "demo_model": {"tag": "cnn_seed1_retrain",
-                       "test_macro_f1": v["cnn_seed1_retrain_vs_logged"]["test_macro_f1"]["retrain"],
-                       "test_accuracy": v["cnn_seed1_retrain_vs_logged"]["test_accuracy"]["retrain"]},
-        "offline_cpu_ms_per_1k_flows": v["inference_cpu_1k"]["cnn_PacketCNN1D"]["mean_ms"],
+        "demo_model": demo_model(),
+        "offline_cpu_ms_per_1k_flows": v["inference_cpu_1k"]["cnn"]["median_ms"],
+        "offline_cpu_protocol": v["inference_cpu_1k"]["protocol"],
     }
+
+
+def demo_model() -> dict:
+    """The live model (demo/config.yaml inference.model): tag/seed from its saved config, test metrics from the
+    metrics file its training run wrote (results/predictions/<tag>_metrics.json)."""
+    import torch
+    with open(DEMO_CONFIG, "r", encoding="utf-8") as f:
+        model_path = yaml.safe_load(f)["inference"]["model"]
+    cfg = torch.load(os.path.join(ROOT, model_path), map_location="cpu")["config"]
+    with open(os.path.join(ROOT, "results", "predictions", f"{cfg['tag']}_metrics.json"), "r", encoding="utf-8") as f:
+        mj = json.load(f)
+    return {"path": model_path, "tag": cfg["tag"], "seed": cfg["seed"], "test_macro_f1": mj["test_macro_f1"],
+            "test_accuracy": mj["test_accuracy"], "source": f"results/predictions/{cfg['tag']}_metrics.json"}
 
 
 class DemoState:

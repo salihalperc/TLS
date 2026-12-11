@@ -157,7 +157,6 @@ run_details = {
         "subsample_ratio_train_by_class_min_median_max": dz.get("subsample_ratio_train_by_class_min_median_max"),
         "effective_train_val_ratio": [V["splits"]["train_frac_of_train_val"], V["splits"]["val_frac_of_train_val"]],
     },
-    "rows_removed_in_cleaning": "TBD (previous value was a hardcoded string)",
     "rare_class_filter": {"threshold": D["min_train_samples_per_app"],
                           "counted_on_dates": dz.get("filter_counted_on_dates"),
                           "counts_include_val_date": dz.get("filter_counts_include_val_date"),

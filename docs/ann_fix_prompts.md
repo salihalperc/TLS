@@ -1,3 +1,7 @@
+> **ARCHIVED (Dec 11, 2026).** These prompts belong to the old random-split run (results/archive_random_val/). Their
+> numbers and file states are invalid for the current chronological build. Current state: `docs/status.md`;
+> training run order: `docs/training_commands.md`.
+
 # ANN Project – Fix Prompts (before the demo)
 
 ## Prompt 0 – Context (paste first)

@@ -51,7 +51,6 @@
       0.2857142857142857
     ]
   },
-  "rows_removed_in_cleaning": "TBD (previous value was a hardcoded string)",
   "rare_class_filter": {
     "threshold": 500,
     "counted_on_dates": [

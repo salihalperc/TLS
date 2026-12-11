@@ -41,7 +41,7 @@
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
 - Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
 
-## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 8 DONE (Dec 11), step 9 (demo) open
+## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 9 COMMITTED (Dec 11), NOT MERGED (see step 9)
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
   val = Sun 20211010 (datazoo VALIDATION_DATES), test = W-2021-41; seeded uniform subsets 500k/200k/200k, random_state 420;
   apps with < 500 flows on all train dates removed (datazoo, before subsampling).
@@ -137,11 +137,33 @@
   MLP gap grew (1.79 -> 2.55 pp); the report says so.
 - README: results table regenerated (scripts/update_readme_results.py), split description, reproducibility, training
   times, commands, large files and limitations updated from files.
-- TBD: rows removed in cleaning (not measured).
+- (step 9: the "rows removed in cleaning" TBD was deleted; the chrono-val build has no cleaning step.)
 - docs/ppi_definition.md (old hardcoded values from scripts/verify_ppi.py) is no longer cited by the report; the
   report cites results/demo_ppi_facts.json instead. scripts/verify_ppi.py and scripts/mlp_sanity_check.py are
   archived-run tools (not re-run).
 - Tests unchanged vs step 7 (demo dataset_parity 5/7 and server 1/2 still FAIL, step 9).
+
+### Step 9 (Dec 11): demo fixes and docs - committed on chrono-val, merge BLOCKED
+- Timeouts from data: scripts/check_demo_ppi_facts.py adds `*.max_ppi_span_ms`, `*.flows_with_ppi_span_gt_300000ms`,
+  `max_ppi_span_ms_all_splits` (318,282 ms, val) to results/demo_ppi_facts.json. demo/config.yaml: idle_timeout_s 300
+  (= ceil(max_ipt_ms_all_splits)), active_timeout_s 300 -> 319 (= ceil(max_ppi_span_ms_all_splits)); wrong
+  "300 s = CESNET active timeout" claim removed. Stored flows split: old active 300 s 780/300/272, new 319 s 0/0/0;
+  idle 300 s 0/0/0. New test test_configured_active_timeout_splits_no_stored_flow.
+- demo/server.py: /api/metrics reads verified_numbers (metrics, inference_cpu_1k.cnn.median_ms + protocol) and the demo
+  model's tag from models/cnn.pt -> results/predictions/<tag>_metrics.json; no cnn_seed1_retrain_vs_logged.
+  UI line shows train -> val -> test periods. Server run in DATASET mode: /api/status + /api/metrics OK.
+- Tests: all pass (test_artifacts 8/8, test_fit_on_train 6/6, demo dataset_parity 8/8, server 2/2, others as step 7);
+  2 SKIP in test_pcap_parity (own-traffic pcap is git-ignored, not recorded yet).
+- Docs: demo_design.md §0/§2 P5/§4/§5/§10/§11/§12/§15; training_commands.md status; CLAUDE.md -> status.md +
+  training_commands.md; ann_fix_prompts.md marked ARCHIVED. Report §3.3 class arithmetic, cleaning TBD deleted,
+  CNN lower-bound sentence (report + README).
+- Privacy check: no pcap, fixtures, demo/data, data/, rf.joblib, VALIDATION.md, demo_ipt_rounding.json tracked; IPs
+  only 127.0.0.1 and synthetic 10.x in demo tests (RFC 1918; line "Synthetic test IPs now in documentation ranges"
+  below is only partly true); domains only synthetic test SNIs, references and the public servicemap
+  (artifacts/sni_domains.json). **FAIL: results/processed/train_data.npz is 57.5 MB tracked as a plain blob (added in
+  b5e2778; main has a 31.8 MB version).** GitHub warns above 50 MB. Merge NOT done; needs a decision (Git LFS, or
+  untrack and rebuild via src/preprocess.py, with history rewrite of the chrono-val commits).
+- Next after the merge: M3 manual live tests (own-traffic parity pcap, rehearsal pcap, ipt_rounding choice), M4, M5.
 
 ### Open questions after step 6
 1. Rare-class filter: counted on Mon-Sat only (`datazoo.filter_counted_on_dates`), val day not included; counting

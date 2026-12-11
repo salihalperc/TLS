@@ -3,7 +3,8 @@ scripts/check_demo_ppi_facts.py
 Facts about the stored model inputs that the live demo's flow assembler must match (docs/demo_design.md).
 Reads results/processed/{train,val,test}_data.npz and artifacts/scaler.joblib; writes results/demo_ppi_facts.json.
 
-1. Max in-PPI inter-packet gap (ms) per split  -> lower bound for the demo idle timeout.
+1. Max in-PPI inter-packet gap (ms) per split  -> lower bound for the demo idle timeout; max PPI span (first to last
+   payload packet, ms) per split -> lower bound for the demo active timeout.
 2. PPI_ROUNDTRIPS rule (count of +1 directly followed by -1 in the direction channel) vs PPI_ROUNDTRIPS recovered
    from X_flow by inverting the scaler (column log_PPI_ROUNDTRIPS), per split.
 3. IPT resolution: does every stored ipt value equal float32(log1p(k)) for an integer k (ms)? Share of exact zeros
@@ -41,6 +42,10 @@ def split_facts(path, scaler):
     out["first_packet_ipt_all_zero"] = bool((ipt[:, 0][L > 0] == 0).all())
     for thr in (30_000, 60_000):
         out[f"flows_with_gap_gt_{thr}ms"] = int((k * real > thr).any(1).sum())
+    # PPI span = time from the first to the last payload packet = sum of the in-PPI gaps (first ipt is 0)
+    span = (k * real).sum(1)
+    out["max_ppi_span_ms"] = float(span.max())
+    out["flows_with_ppi_span_gt_300000ms"] = int((span > 300_000).sum())
 
     # 3. integer-ms resolution
     exact = np.log1p(k.astype(np.float32)) == ipt          # same float32 op as src/preprocess.build_cnn_tensor
@@ -67,6 +72,7 @@ def main():
     scaler = joblib.load("artifacts/scaler.joblib")
     res = {s: split_facts(f"results/processed/{s}_data.npz", scaler) for s in ("train", "val", "test")}
     res["max_ipt_ms_all_splits"] = max(res[s]["max_ipt_ms"] for s in ("train", "val", "test"))
+    res["max_ppi_span_ms_all_splits"] = max(res[s]["max_ppi_span_ms"] for s in ("train", "val", "test"))
     json.dump(res, open("results/demo_ppi_facts.json", "w"), indent=2)
     print(json.dumps(res, indent=2))
 

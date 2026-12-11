@@ -1,5 +1,10 @@
 # Training commands (step 5, chronological split)
 
+**Status (Dec 11):** run once at code commit 25b1b0d (`results/logs/stdout/commit.txt`); all checks passed; outputs
+committed (1aa4737, logs 6be1669). Measured times: `results/verified_numbers.json` → `metrics.*.train_time_sec`,
+`results/rf_train_eval.json`. The runtime estimates below were made before that run, from the archived run.
+Re-running any command overwrites the committed outputs of that step.
+
 Run from the repository root on branch `chrono-val`, **one command at a time, in this order** (parallel runs would
 distort the measured training times that go into the report). After each step run its check; continue only if it ends
 with `ALL CHECKS PASSED`.
@@ -77,7 +82,8 @@ venv/bin/python -u scripts/check_training_outputs.py cnn
   (labels only), `cnn_seed{s}_metrics.json` (now with `best_val_epoch` and `evaluated_weights`: the best-validation
   epoch is evaluated, the shallow-copy bug is fixed), `results/logs/cnn_seed{s}_log.csv`.
 - **Check:** all three seeds present, weights load with 183 classes and the right seed, best epoch ≤ epochs run.
-- `models/cnn.pt` (the demo model) is **not** touched here; step 6 copies seed 1 to it together with the new artifacts.
+- `models/cnn.pt` (the demo model) is **not** touched here; it is a copy of `models/cnn_seed1.pt` (seed 1 fixed in advance),
+  made in step 7 together with the new artifacts (`scripts/update_manifest.py` then refreshes `models/mlp.pt` and the manifest).
 
 ## 4. Per-day CNN evaluation on W-2021-41
 
@@ -123,7 +129,9 @@ So plan for ≈ 1.3-2.8 h. Final check of everything:
 venv/bin/python -u scripts/check_training_outputs.py all
 ```
 
-Then report back; step 6 (verified numbers, tables, figures, artifacts, manifest, report, demo) continues from here.
+After training: `scripts/verify_report_numbers.py --with-datazoo`, `scripts/update_manifest.py`,
+`scripts/check_preprocessing_parity.py`, `scripts/check_demo_ppi_facts.py`, `scripts/regenerate_outputs.py`,
+`scripts/update_readme_results.py` (order and details: `docs/status.md`, steps 6-8).
 
 If a command fails, keep its log in `results/logs/stdout/` and do not re-run later steps; re-running a step overwrites
 only that step's files.

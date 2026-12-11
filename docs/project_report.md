@@ -45,7 +45,8 @@ Sources: `splits`, `datazoo.full_split_sizes_kept_classes`, `datazoo.subsample_r
 - The counts are taken on 2021-10-04 … 2021-10-09 only (`datazoo.filter_counted_on_dates`). The validation Sunday is **not** counted (`datazoo.filter_counts_include_val_date` = false). Counting it as well would change **0 classes** (`datazoo.classes_changed_if_val_date_were_counted` = []).
 - Removed (full train-date counts, `datazoo.removed_classes`): `adobe-search` 47, `apple-push` 375, `ctu-kosapi` 336, `eidentita` 289, `justice-isir` 49, `redmine` 65, `sumava-camdata` 58, `xiaomi-tracking` 42. The smallest kept class has 601 flows on the train dates (`cesnet-perun`, `datazoo.min_full_train_count_of_kept_classes`).
 - Because the filter acts before subsampling, 48 classes have fewer than 500 flows in the 500,000-flow train sample, with a minimum of 56 (`splits.train_classes_below_500`, `splits.train_min_class_count`).
-- Rows removed by cleaning: **TBD** (not measured).
+- Class count: 191 apps on the train dates (`datazoo.apps_on_train_dates`) − 8 removed (`datazoo.removed_classes`, length 8) = **183 classes** (`datazoo.known_classes_after_filter` = `splits.num_classes`).
+- No other rows are removed: the chronological build has no cleaning step. The rare-class filter is the only filter, and the stored splits have exactly the datazoo subset sizes (`splits.train`, `splits.val`, `splits.test`).
 
 ### 3.4 Inputs
 **Flow statistics (11 features, `artifacts/feature_order.json`), all `log1p`-transformed, then standardised:** `log_BYTES`, `log_BYTES_REV`, `log_PACKETS`, `log_PACKETS_REV`, `log_DURATION`, `log_PPI_LEN`, `log_PPI_DURATION`, `log_PPI_ROUNDTRIPS`, `log_bytes_per_pkt`, `log_bytes_per_pkt_rev`, `log_byte_ratio` (= log1p(BYTES_REV / (BYTES + 1))). `TCP_FLAGS` and `TCP_FLAGS_REV` were left out as a simplification; their effect was not measured.
@@ -275,11 +276,11 @@ Appendix: full 183 × 183 row-normalised confusion matrix, `results/figures/conf
 
 ## 10. Limitations
 
-- **CNN hit the 50-epoch cap.** The best epochs are 50, 49 and 48 of 50 (`cnn_metrics_json.seed*.best_val_epoch`), and early stopping never triggered. Validation macro-F1 was still rising for seeds 1 and 2 (seed 1: 0.8724 at epoch 49, 0.8739 at epoch 50; seed 2: 0.8721 at epoch 48, 0.8747 at epoch 49; `results/logs/cnn_seed{1,2}_log.csv`). The reported CNN score is therefore probably a lower bound on what longer training would reach.
+- **CNN hit the 50-epoch cap.** The best epochs are 50, 49 and 48 of 50 (`cnn_metrics_json.seed*.best_val_epoch`), and early stopping never triggered. Validation macro-F1 was still rising for seeds 1 and 2 (seed 1: 0.8724 at epoch 49, 0.8739 at epoch 50; seed 2: 0.8721 at epoch 48, 0.8747 at epoch 49; `results/logs/cnn_seed{1,2}_log.csv`). The reported CNN score is therefore a lower bound for seeds 1-2 (still rising at the cap); seed 3 peaked at epoch 48.
 - **RF at the edge of its grid and over-fitting.** The best `max_depth` (30) is the largest value in the grid {20, 30}, and the trees reach that depth (`metrics.rf.config_from_rf_metrics_json.avg_tree_depth` = 30.0). Train macro-F1 is 0.9996 versus 0.7131 on validation. Deeper or more regularised forests were not tried.
 - **MLP high bias.** Train macro-F1 (0.4788 ± 0.0031) is close to validation (0.4726 ± 0.0028), i.e. the model under-fits. The cause (capacity, the 11 features, or the optimisation settings in Section 4.3) was not tested.
 - **CNN CPU reload parity is 0.999995, not 1.0.** Reloaded on the CPU, `models/cnn.pt` reproduces 199,999 of the 200,000 saved test predictions (`results/preprocessing_parity.json` → `model_parity.cnn_pred_agreement`; differing row 170203). That flow is an exact tie between two classes; the model was trained on MPS. The MLP reproduces 1.0.
 - **Per-day samples** are independent of the weekly test sample (Section 7.1).
 - **One test week and one week pair.** Train, validation and test come from two consecutive weeks of October 2021. No longer-term evaluation was done.
 - **Closed set.** Every test flow belongs to one of the 183 training services. Unknown services and a reject option, as studied in the dataset paper, are not handled.
-- **Scope:** TLS over TCP only, labels derived from SNI, no QUIC (Section 7.2). `TCP_FLAGS` were excluded. Rows removed in cleaning are TBD.
+- **Scope:** TLS over TCP only, labels derived from SNI, no QUIC (Section 7.2). `TCP_FLAGS` were excluded.

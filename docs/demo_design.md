@@ -1,13 +1,14 @@
 # TLS Service Classification - Live Web Demo Design Document
 
-Nov 5, 2026 (status updated Nov 7, 2026) · Salih Alper Çetin
+Nov 5, 2026 (status updated Dec 11, 2026, chronological rebuild) · Salih Alper Çetin
 
 ## 0. Status and adjustments (read first)
 
-- **M0 is done.** `artifacts/` (exact original scaler, feature_order, label_map with real service names, ppi_config) and `models/` (cnn.pt with weights, rf.joblib, manifest.json with hashes) exist and are tested in `tests/test_artifacts.py`.
-- **Offline parity is proven** for the CNN input: tensors rebuilt from raw datazoo PPI arrays match the stored ones exactly (max abs diff 0.0), and the saved CNN reproduces the saved predictions 100%. Fixture: `results/fixtures/parity_500.npz`. Transform: `artifacts/ppi_config.json` (log1p(ms), ±1 direction, size/1500, first 30 payload packets, zero padding, no clipping).
-- **Not yet proven:** live packets → PPI arrays. This must be tested against tshark (section 5).
-- **Model choices for the demo:** CNN is the main model. **MLP is not shown.** RF is an optional "second opinion" at flow end, **loaded lazily** (`models/rf.joblib` is 1.17 GB) and switchable off in config. The offline results panel may still list all three models' test scores from the manifest/report.
+- **Status:** M0–M3 are implemented and their automated tests pass (`demo/tests/`). Open: the M3 manual live tests (own-traffic parity pcap, rehearsal pcap, `ipt_rounding` choice), then M4 and M5 (section 15).
+- **Chronological rebuild (Dec 11):** `artifacts/` (label_map, train-fitted scaler, feature_order, ppi_config, sni_domains) and `models/` (`cnn.pt` = `cnn_seed1.pt`, `mlp.pt`, `rf.joblib`, `manifest.json` with hashes) come from the chronological split (train W-2021-40 Mon–Sat, validation Sun 2021-10-10, test W-2021-41) and are tested in `tests/test_artifacts.py`.
+- **Offline parity:** on all 200,000 stored test flows, tensors rebuilt from raw datazoo PPI arrays match the stored ones exactly (`results/preprocessing_parity.json` → `ppi_parity.max_abs_diff_per_channel` = 0.0). Reloaded on the CPU, `models/cnn.pt` reproduces the saved test predictions with agreement 0.999995 (`model_parity.cnn_pred_agreement`). The one differing flow is an exact tie between two classes; the model was trained on MPS (Apple GPU). Fixture: `results/fixtures/parity_500.npz` (500 seeded-random test flows). Transform: `artifacts/ppi_config.json` (log1p(ms), ±1 direction, size/1500, first 30 payload packets, zero padding, no clipping).
+- **Not yet proven on own traffic:** live packets → PPI arrays against tshark. The test exists (section 5) and SKIPs until the own-traffic pcap is recorded.
+- **Model choices for the demo:** CNN is the main model. **MLP is not shown.** RF is an optional "second opinion" at flow end, **loaded lazily** (`models/rf.joblib`, size in `results/rf_train_eval.json` → `saved_model.size_mb`) and switchable off in config. The offline results panel lists all three models' test scores from `results/verified_numbers.json`.
 - Reuse the existing build functions in `src/` and the artifacts; never reimplement transforms in `demo/`.
 - Start implementation at **M1** (section 15). Stop after each milestone and show files + test output.
 
@@ -45,7 +46,7 @@ The demo shows the trained models labelling our own TLS traffic live, in a brows
 | P2 | label_map.json with real service names (and parent category if available) | Done (check category field) |
 | P3 | Frozen preprocessing artifacts | Done |
 | P4 | Exported CNN and RF with manifest + hashes | Done |
-| P5 | CPU inference time per flow measured | Done (CNN ~158.8 ms / 1,000 flows; RF ~26.2 ms / 1,000 flows) |
+| P5 | CPU inference time per flow measured | Done: `results/verified_numbers.json` → `inference_cpu_1k` (CPU, 4 threads, 20 timed calls on 1,000 flows, median + IQR; `scripts/verify_report_numbers.py`) |
 | P6 | MLP sanity | MLP not shown in demo |
 
 **Target.** APP is the main target. Show the parent category next to each prediction if label_map has it (a lookup, not a second model).
@@ -70,9 +71,9 @@ The SNI goes from the flow assembler straight to the server as a reference label
 
 **Capture**
 
-- Library: scapy `AsyncSniffer` (or `pyshark` as a fallback). BPF filter: `tcp port 443`.
-- Interface: set by config (`en0` on macOS Wi-Fi). Capture needs root (`sudo`) or BPF read permission (on macOS, Wireshark's ChmodBPF helper).
-- Per packet, keep only: timestamp, src/dst IP and port, TCP flags, TCP payload length, and, for the first client packet with payload, the raw bytes needed to parse the SNI. Drop everything else at once.
+- Tool: Wireshark's `dumpcap` (M3; scapy was the original plan). BPF filter `tcp port 443`, no promiscuous mode, classic pcap on a pipe, kernel snaplen = `capture.snaplen` (section 11). `dumpcap` is the only privileged process (ChmodBPF group access on macOS, or `sudo -n dumpcap` via `run_demo.sh --sudo-capture`); `python -m demo.capture live` runs as a normal user, parses the pipe and emits metadata-only JSON lines; the server starts it as a child (`LiveSource`).
+- Interface: set by config (`capture.iface`, `en0` on macOS Wi-Fi).
+- Per packet, keep only: timestamp, src/dst IP and port, TCP flags, TCP payload length, and, for the client's ClientHello, the bytes needed to parse the SNI. Everything else is cut at once in memory.
 - Before the demo, disable QUIC in the browser (Chrome: `chrome://flags/#enable-quic` → Disabled; Firefox: `network.http.http3.enable = false`). Otherwise most Google and YouTube traffic goes over UDP 443 and never reaches the model.
 
 **Flow assembly**
@@ -80,13 +81,13 @@ The SNI goes from the flow assembler straight to the server as a reference label
 - Flow key: the 5-tuple sorted so both directions map to the same flow.
 - Client = the side that sent the SYN. If the SYN was missed, the side with the ephemeral (higher) port is the client.
 - A flow is **ready to classify** when it has 30 packets with TCP payload, or when it ends early.
-- A flow **ends** on FIN/RST from both sides, after 30 s of inactivity, or after 300 s active (the export limit the CESNET paper reports).
+- A flow **ends** on FIN/RST, after `idle_timeout_s` of inactivity, or when its duration reaches `active_timeout_s` (`demo/config.yaml`). Both timeouts come from the stored data so that no stored flow is split: `idle_timeout_s` = 300 = ceil(`results/demo_ppi_facts.json` → `max_ipt_ms_all_splits` / 1000) and `active_timeout_s` = 319 = ceil(`max_ppi_span_ms_all_splits` / 1000). The design's 30 s idle and 300 s active would split stored flows (`*.flows_with_gap_gt_30000ms`, `*.flows_with_ppi_span_gt_300000ms`). Checked by `demo/tests/test_dataset_parity.py` (`test_configured_idle_timeout_splits_no_stored_flow`, `test_configured_active_timeout_splits_no_stored_flow`).
 - Keep a flow only if it has a TLS ClientHello, is bidirectional, and has at least 3 packets (the dataset's inclusion rule).
 - Limit memory: at most 2,000 live flows; evict the oldest idle flow when full.
 
 **SNI parsing (reference label only)**
 
-- Parse the SNI from the ClientHello (scapy's TLS layer, or a small hand parser of the `server_name` extension).
+- Parse the SNI from the ClientHello with a small hand parser of the `server_name` extension (`demo/tls_sni.py`).
 - Store it in a field named `reference_sni`. The feature builder must not be able to read this field (rule F0).
 
 ## 5. Feature parity with CESNET-TLS22
@@ -106,14 +107,14 @@ The SNI goes from the flow assembler straight to the server as a reference label
 | 1: direction | +1 client → server, −1 server → client | From the flow's client side |
 | 2: size | TCP payload length / 1500 | `len(tcp.payload) / 1500` |
 
-**Flow statistics (RF input, 11 features)**: BYTES, BYTES_REV, PACKETS, PACKETS_REV, DURATION (whole flow, available only at flow end), PPI_LEN, PPI_DURATION, PPI_ROUNDTRIPS (after 30 payload packets), and 3 derived (BYTES/PACKETS, BYTES_REV/PACKETS_REV, log1p(BYTES_REV/(BYTES+1)) as in the corrected `src/preprocess.py`). Note: 8.7% of matched dataset flows differ in BYTES/PACKETS/DURATION; RF is only a second opinion.
+**Flow statistics (RF input, 11 features)**: BYTES, BYTES_REV, PACKETS, PACKETS_REV, DURATION (whole flow, available only at flow end), PPI_LEN, PPI_DURATION, PPI_ROUNDTRIPS (after 30 payload packets), and 3 derived (BYTES/PACKETS, BYTES_REV/PACKETS_REV, log1p(BYTES_REV/(BYTES+1)) as in the corrected `src/preprocess.py`). The live definitions of BYTES/PACKETS (IP length / count over all packets per direction) are unverified; RF is only a second opinion.
 
 **Consequence.** The CNN can predict after 30 payload packets, usually within a second. The RF can only predict when the flow ends; the UI shows it as a later second opinion.
 
 **Parity tests**
 
-1. Offline (done): rebuilt CESNET tensors match stored tensors (max abs diff < 1e-6), fixture-based.
-2. **Live (to do):** capture ~20 of our own flows to a pcap; build PPI with the demo's assembler and compare sizes, directions and IPT (ms) with what tshark reports for the same packets (zero-payload packets skipped, payload length = `tcp.len`). Put this in `demo/tests/test_pcap_parity.py` with a small committed pcap fixture (headers only).
+1. Offline (done): rebuilt CESNET tensors match stored tensors (max abs diff < 1e-6), fixture-based (`demo/tests/test_dataset_parity.py`).
+2. **Live:** `demo/tests/test_pcap_parity.py` builds PPI with the demo's assembler and compares sizes, directions and IPT (ms) with what tshark reports for the same packets (zero-payload packets skipped, payload length = `tcp.len`). It passes on a synthetic pcap. The own-traffic fixture `demo/tests/fixtures/live_parity.pcap` (headers + ClientHello only) is **git-ignored** (it holds our IPs and visited domains), so it is never committed; without it the two own-traffic tests **SKIP** with the command to record it (`venv/bin/python -m demo.capture record --iface en0 --duration 60 --out demo/tests/fixtures/live_parity.pcap`). A SKIP is not a pass.
 
 ## 6. Inference and early classification
 
@@ -167,7 +168,7 @@ One FastAPI process serves the UI, a WebSocket stream and REST endpoints. Captur
 
 ## 8. Web UI
 
-One page, readable on a projector: large type, light theme, few colours. Plain HTML + vanilla JS + Chart.js from a pinned CDN version. No build step.
+One page, readable on a projector: large type, light theme, few colours. Plain HTML + vanilla JS + Chart.js 4.4.1 (vendored, works offline). No build step.
 
 | Area | Content |
 | --- | --- |
@@ -199,12 +200,12 @@ Fallback order: LIVE → PCAP (`demo/data/rehearsal.pcap`) → DATASET; one clic
 5. Pick the demo site list from classes the model recognises in our traffic, and say so openly.
 6. Dry run of the 5-minute script on the presentation laptop, on battery, QUIC disabled.
 
-If live accuracy is far below the offline 0.89, that is a finding (domain shift), not a failure. Do not tune τ or the site list without reporting it.
+If live accuracy is far below the offline test accuracy of the demo model (`results/predictions/cnn_seed1_metrics.json` → `test_accuracy`, shown by `/api/metrics` → `demo_model.test_accuracy`), that is a finding (domain shift), not a failure. Do not tune τ or the site list without reporting it.
 
 ## 11. Privacy, ethics and known limitations
 
 - Capture only on the presenter's own laptop and traffic; no promiscuous mode on shared networks.
-- Metadata only; never store payload; trim pcaps to headers (snaplen 128 plus ClientHello).
+- Metadata only; never store payload. Kernel snaplen = 2048 (`demo/config.yaml` → `capture.snaplen`, M3): one snaplen applies to every packet and must cover a ~1.8 kB ClientHello; every other packet is cut to its headers in memory at once, and `demo.capture record` writes only headers + ClientHello.
 - No personal accounts on screen; clean browser profile.
 - Delete live session data when the demo stops, unless recording is on.
 
@@ -215,10 +216,10 @@ Limitations to state: domain shift (CESNET backbone 2021 vs our network 2026); c
 ```
 TLS/
 ├── src/            # existing preprocessing and model code (reuse)
-├── artifacts/      # scaler.joblib, feature_order.json, label_map.json, ppi_config.json
-├── models/         # cnn.pt, rf.joblib (1.17 GB, not in git), manifest.json
+├── artifacts/      # scaler.joblib, feature_order.json, label_map.json, ppi_config.json, sni_domains.json
+├── models/         # cnn.pt (= cnn_seed1.pt), mlp.pt, rf.joblib (not in git), manifest.json
 └── demo/
-    ├── capture.py      # sniffer process (root) -> queue
+    ├── capture.py      # dumpcap (only privileged process) -> pipe -> metadata JSON lines
     ├── flows.py        # FlowTable, FlowRecord, timeouts, client side
     ├── tls_sni.py      # ClientHello SNI parser (reference only)
     ├── features.py     # FlowRecord -> CNN tensor / RF vector via src/
@@ -228,13 +229,15 @@ TLS/
     ├── server.py       # FastAPI app, /ws, REST
     ├── config.yaml     # interface, tau, timeouts, N packets, ports, rf_enabled
     ├── web/            # index.html, app.js, style.css
-    ├── data/           # rehearsal.pcap (git-ignored), small fixtures
-    ├── tests/          # test_flows.py, test_leakage.py, test_pcap_parity.py
+    ├── pipeline.py     # clock-driven core (FlowTable + inference), testable without a server
+    ├── eval_pcap.py    # replays a pcap under all ipt_rounding modes (M3 task)
+    ├── data/           # rehearsal.pcap (git-ignored)
+    ├── tests/          # 10 test files; tests/fixtures/ (own traffic) is git-ignored
     ├── run_demo.sh     # permission check + start capture + start server
-    └── VALIDATION.md
+    └── VALIDATION.md   # git-ignored (own-traffic results)
 ```
 
-Dependencies: `requirements-demo.txt` with exact `==` versions (scapy, fastapi, uvicorn[standard], pyyaml, pyzmq if used); reuse pinned torch, scikit-learn, numpy, pandas, `cesnet-datazoo==0.2.0`. Chart.js from cdnjs/jsDelivr at a fixed version.
+Dependencies: `requirements-demo.txt` with exact `==` versions (fastapi, starlette, uvicorn, websockets); reuse pinned torch, scikit-learn, numpy, pandas, `cesnet-datazoo==0.2.0`. Chart.js 4.4.1 vendored in `demo/web/vendor/`. Capture needs Wireshark (`dumpcap`; `tshark` for the parity test).
 
 Setup: install requirements; macOS ChmodBPF (or sudo for capture); disable QUIC; `./demo/run_demo.sh --iface en0`; open `http://localhost:8000`.
 
@@ -242,7 +245,7 @@ Setup: install requirements; macOS ChmodBPF (or sudo for capture); disable QUIC;
 
 | Time | What | Says or shows |
 | --- | --- | --- |
-| 0:00–0:45 | Offline results panel | Task, time split (W-2021-40 → W-2021-41), models and test macro-F1 |
+| 0:00–0:45 | Offline results panel | Task, chronological split (train W-2021-40 Mon–Sat → validation Sun 2021-10-10 → test W-2021-41), models and test macro-F1 |
 | 0:45–1:15 | Start LIVE | "The model sees only packet sizes, directions and timing. The SNI column is only our answer key." |
 | 1:15–3:00 | Browse 4–5 prepared sites | Rows fill to 30 packets and get predictions; click a row to show the PPI chart |
 | 3:00–3:30 | A wrong or uncertain row | Closed set, SNI noise, domain shift with a real example |
@@ -270,13 +273,15 @@ Keep a second tab with PCAP mode ready.
 
 ## 15. Milestones
 
-- **M0** Artifacts and models — **done**.
-- **M1** `demo/flows.py` + `demo/features.py` + leakage test, using DatasetSource only; reuse the offline parity fixture.
-- **M1 additions (Nov 7):** idle timeout 285 s (max in-PPI gap in stored data, `results/demo_ppi_facts.json`; 30 s would split flows); quiet trigger: a flow with < 30 payload packets that is quiet for `quiet_trigger_s` (5 s) gets a provisional CNN prediction, re-predicted after more packets, final on FIN/RST/timeout or at 30 packets; UI label "provisional (n<30)".
-- **M2 deviations (Nov 7):** (a) PPI detail chart = two stacked charts sharing the packet axis (size × direction; IPT as log1p(ms)) instead of one dual-axis chart; (b) Chart.js 4.4.1 vendored in `demo/web/vendor/` (sha256 in its README) instead of loaded from a CDN, so the UI works offline; (c) DATASET mode streams a seeded random order of all 200,000 stored test flows (tensor inverted exactly) through the same FlowTable path as live; (d) `demo/pipeline.py` added (clock-driven core, testable without a server); (e) basic WebSocket reconnect banner already in M2; (f) dependencies pinned in `requirements-demo.txt` (fastapi 0.115.12, starlette 0.46.2, uvicorn 0.34.2, websockets 15.0.1).
-- **M3 deviations (Nov 11):** (a) capture = Wireshark `dumpcap` (BPF filter `tcp port 443`, no promiscuous mode, pcap on a pipe) instead of scapy; dumpcap is the only privileged process (ChmodBPF group access, or `sudo -n dumpcap` with `run_demo.sh --sudo-capture`); `python -m demo.capture live` (normal user) parses the pipe and emits metadata-only JSON lines; the server starts it as a child (LiveSource); no new Python dependency. (b) Kernel snaplen = 2048, not 128: a snaplen applies to every packet and must cover a ~1.8 kB ClientHello (en0 has TSO); every other packet is cut to its headers in memory at once, bytes after the ClientHello end too; `demo.capture record` writes only headers + ClientHello (`orig_len` kept). (c) ClientHello reassembled over up to 8 TCP segments; the SNI is set on the segment that completes it (FlowTable accepts a later SNI). (d) `sni_map`: patterns from servicemap.csv → `artifacts/sni_domains.json` (`scripts/build_sni_map.py`); exact match first, else most specific wildcard; `*.d` also matches `d` (config, our choice); servicemap tags that are not training classes give no reference label. (e) `demo/eval_pcap.py` prepared for the IPT rounding task (replays a pcap under all three modes, writes `results/demo_ipt_rounding.json`); not run yet, `ipt_rounding: floor` stays provisional. (f) Parity test matches tshark streams to demo flows by 5-tuple + first payload time; a demo flow ended by FIN/RST must equal a prefix of tshark's list (packets after RST form a new demo flow).
-- **M2** `demo/inference.py` + `demo/server.py` + web UI in DATASET mode (table, KPI row, detail chart, category chart, offline results panel).
-- **M3** `demo/capture.py` + `tls_sni.py` + `sni_map.py` + LIVE mode; separate root capture process; `run_demo.sh` with permission check; live pcap-vs-tshark parity test. **IPT rounding task:** replay the rehearsal pcap under `ipt_rounding` = floor, round, floor_timestamps; compare live top-1/top-3 accuracy vs the SNI label; pick one and record it in `VALIDATION.md` as a choice made on our own traffic (the dataset build that converted ipfixprobe's microsecond timestamps to ms is not published).
+- **M0** Artifacts and models — **done** (regenerated from the chronological build on Dec 11; section 0).
+- **M1** `demo/flows.py` + `demo/features.py` + leakage test, using DatasetSource only; reuse the offline parity fixture — **done**.
+  - **Additions (Nov 7, timeouts updated Dec 11):** idle and active timeouts from the stored data (section 4: 300 s / 319 s, `results/demo_ppi_facts.json`); quiet trigger: a flow with < 30 payload packets that is quiet for `quiet_trigger_s` (5 s) gets a provisional CNN prediction, re-predicted after more packets, final on FIN/RST/timeout or at 30 packets; UI label "provisional (n<30)".
+- **M2** `demo/inference.py` + `demo/server.py` + web UI in DATASET mode (table, KPI row, detail chart, category chart, offline results panel) — **done**.
+  - **Deviations (Nov 7):** (a) PPI detail chart = two stacked charts sharing the packet axis (size × direction; IPT as log1p(ms)) instead of one dual-axis chart; (b) Chart.js 4.4.1 vendored in `demo/web/vendor/` (sha256 in its README) instead of loaded from a CDN, so the UI works offline; (c) DATASET mode streams a seeded random order of all 200,000 stored test flows (tensor inverted exactly) through the same FlowTable path as live; (d) `demo/pipeline.py` added (clock-driven core, testable without a server); (e) basic WebSocket reconnect banner already in M2; (f) dependencies pinned in `requirements-demo.txt` (fastapi 0.115.12, starlette 0.46.2, uvicorn 0.34.2, websockets 15.0.1).
+  - **Dec 11:** the offline results panel (`/api/metrics`) reads only existing keys: `results/verified_numbers.json` (metrics, `inference_cpu_1k`), the demo model's tag from `models/cnn.pt` and its metrics from `results/predictions/<tag>_metrics.json`.
+- **M3** `demo/capture.py` + `tls_sni.py` + `sni_map.py` + LIVE mode; `run_demo.sh` with permission check; live pcap-vs-tshark parity test — **code done; manual live tests open.**
+  - **Deviations (Nov 11):** (a) capture = Wireshark `dumpcap` instead of scapy (section 4); no new Python dependency. (b) Kernel snaplen = 2048, not 128 (section 11). (c) ClientHello reassembled over up to 8 TCP segments; the SNI is set on the segment that completes it (FlowTable accepts a later SNI). (d) `sni_map`: patterns from servicemap.csv → `artifacts/sni_domains.json` (`scripts/build_sni_map.py`); exact match first, else most specific wildcard; `*.d` also matches `d` (config, our choice); servicemap tags that are not training classes give no reference label. (e) `demo/eval_pcap.py` prepared for the IPT rounding task (replays a pcap under all three modes, writes `results/demo_ipt_rounding.json`). (f) Parity test matches tshark streams to demo flows by 5-tuple + first payload time; a demo flow ended by FIN/RST must equal a prefix of tshark's list (packets after RST form a new demo flow).
+  - **Open (manual):** record the own-traffic parity pcap and run `test_pcap_parity.py`; record the rehearsal pcap; **IPT rounding task:** replay it under `ipt_rounding` = floor, round, floor_timestamps; compare live top-1/top-3 accuracy vs the SNI label; pick one and record it in `VALIDATION.md` as a choice made on our own traffic (the dataset build that converted ipfixprobe's microsecond timestamps to ms is not published). `ipt_rounding: floor` is provisional until then.
 - **M4** PcapSource, mode switching, uncertain threshold, lazy RF second opinion, reconnect banner.
 - **M5** Latency display, `VALIDATION.md` template, README section for the demo.
 

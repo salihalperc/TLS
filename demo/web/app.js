@@ -251,7 +251,7 @@ async function loadOffline() {
   }
   box.append(t);
   box.append(el("div", "off-note",
-    `Train ${m.train_period} → test ${m.test_period} · ${fmt(m.num_classes)} services · ${fmt(m.test_flows)} test flows · ` +
+    `Train ${m.train_period} → val ${m.val_period} → test ${m.test_period} · ${fmt(m.num_classes)} services · ${fmt(m.test_flows)} test flows · ` +
     `± = sample std over seeds. Live model: ${m.demo_model.tag} (test macro-F1 ${m.demo_model.test_macro_f1.toFixed(4)}).`));
   $("off-src").textContent = `from ${m.source}`;
   $("k-lat-off").textContent = `offline CPU: ${m.offline_cpu_ms_per_1k_flows.toFixed(1)} ms / 1,000 flows`;

@@ -6,6 +6,8 @@
     "first_packet_ipt_all_zero": true,
     "flows_with_gap_gt_30000ms": 2038,
     "flows_with_gap_gt_60000ms": 913,
+    "max_ppi_span_ms": 317782.0,
+    "flows_with_ppi_span_gt_300000ms": 780,
     "ipt_equals_float32_log1p_integer_share": 1.0,
     "ipt_max_abs_dist_to_integer_ms": 0.08505914709530771,
     "non_first_real_packets": 7309151,
@@ -24,6 +26,8 @@
     "first_packet_ipt_all_zero": true,
     "flows_with_gap_gt_30000ms": 727,
     "flows_with_gap_gt_60000ms": 405,
+    "max_ppi_span_ms": 318282.0,
+    "flows_with_ppi_span_gt_300000ms": 300,
     "ipt_equals_float32_log1p_integer_share": 1.0,
     "ipt_max_abs_dist_to_integer_ms": 0.07933818188030273,
     "non_first_real_packets": 2855941,
@@ -42,6 +46,8 @@
     "first_packet_ipt_all_zero": true,
     "flows_with_gap_gt_30000ms": 882,
     "flows_with_gap_gt_60000ms": 396,
+    "max_ppi_span_ms": 317224.0,
+    "flows_with_ppi_span_gt_300000ms": 272,
     "ipt_equals_float32_log1p_integer_share": 1.0,
     "ipt_max_abs_dist_to_integer_ms": 0.0967736340535339,
     "non_first_real_packets": 2891341,
@@ -53,5 +59,6 @@
     "roundtrip_rule_mismatches": 0,
     "ppi_len_flow_vs_tensor_match_share": 1.0
   },
-  "max_ipt_ms_all_splits": 299906.0
+  "max_ipt_ms_all_splits": 299906.0,
+  "max_ppi_span_ms_all_splits": 318282.0
 }

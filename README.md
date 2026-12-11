@@ -137,7 +137,7 @@ contain your IP addresses and visited domains. Do not commit them.
 
 From `docs/project_report.md` (section 10):
 
-- The CNN reached the 50-epoch cap (best epoch 50/49/48), so its score is probably a lower bound.
+- The CNN reached the 50-epoch cap (best epoch 50/49/48): its score is a lower bound for seeds 1-2 (still rising at the cap); seed 3 peaked at epoch 48.
 - The random forest over-fits (train vs validation macro-F1) and its best `max_depth` is at the edge of a small grid.
 - The MLP under-fits (train ≈ validation macro-F1); the cause was not tested.
 - MLP and CNN differ in input and in training settings, so their gap is not an architecture comparison.
