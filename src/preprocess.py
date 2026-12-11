@@ -22,7 +22,7 @@ def load_artifacts(
     ppi_config_path: str = "artifacts/ppi_config.json"
 ) -> Tuple[Optional[Any], list, dict]:
     """
-    Dondurulmus scaler, ozellik sirasi ve PPI yapilandirma yapitlarini yukler.
+    Loads the frozen scaler, feature order and PPI config artifacts.
     """
     scaler = joblib.load(scaler_path) if os.path.exists(scaler_path) else None
 
@@ -47,8 +47,8 @@ def build_flow_vector(
     fit_scaler: bool = False
 ) -> Tuple[np.ndarray, Any]:
     """
-    Ham akis istatistiklerini 11 boyutlu normalize edilmis matrise donusturur.
-    Scaler verilirse veya yuklenirse transform uygular. fit_scaler=True ise yalnizca train verisinde fit eder.
+    Turns raw flow statistics into the 11-dimensional normalised matrix.
+    Applies the scaler if one is given or loaded. fit_scaler=True fits it (train data only).
     """
     if scaler is None and os.path.exists(scaler_path) and not fit_scaler:
         scaler = joblib.load(scaler_path)
@@ -103,8 +103,8 @@ def build_cnn_tensor(
     size_divisor: float = 1500.0
 ) -> np.ndarray:
     """
-    Ham PPI paket dizilimlerini (N, 3, 30) boyutlu tensor matrisine donusturur.
-    Kanal sirasi: [ipt (log1p ms), direction, size / 1500].
+    Turns raw PPI packet sequences into an (N, 3, 30) tensor.
+    Channel order: [ipt (log1p ms), direction, size / 1500].
     """
     if os.path.exists(ppi_config_path):
         with open(ppi_config_path, "r", encoding="utf-8") as f:

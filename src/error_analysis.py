@@ -17,14 +17,14 @@ def perform_error_analysis() -> None:
     processed_dir = "results/processed"
     table_dir = "results/tables"
 
-    # meta.json oku
+    # read meta.json
     meta_path = os.path.join(processed_dir, "meta.json")
     with open(meta_path, "r", encoding="utf-8") as f:
         meta = json.load(f)
 
     categories = meta["categories"]
 
-    # artifacts/label_map.json yukle
+    # load artifacts/label_map.json
     label_map_path = "artifacts/label_map.json"
     label_map = {}
     if os.path.exists(label_map_path):
@@ -41,17 +41,17 @@ def perform_error_analysis() -> None:
                 return v.get("service_name", f"Service_{clean_code}")
         return f"Service_{clean_code}"
 
-    # 1D-CNN tahmin verisini yukle (en iyi model)
+    # load the 1D-CNN predictions (best model)
     cnn_preds_path = os.path.join(pred_dir, "cnn_seed1_preds.npz")
     if not os.path.exists(cnn_preds_path):
-        print(f"Hata: {cnn_preds_path} bulunamadi!")
+        print(f"Error: {cnn_preds_path} not found!")
         return
 
     cnn_preds = np.load(cnn_preds_path)
     y_true = cnn_preds["y_test_true"]
     y_pred = cnn_preds["y_test_pred"]
 
-    # 1. En Çok Karistirilan 5 Servis Çifti
+    # 1. Top 5 most confused service pairs
     confusion_pairs = {}
     for t, p in zip(y_true, y_pred):
         if t != p:
@@ -70,7 +70,7 @@ def perform_error_analysis() -> None:
     for (true_serv, pred_serv), count in sorted_pairs:
         print(f"True: '{true_serv}' ---> Predicted: '{pred_serv}' | Count: {count}")
 
-    # 2. En Dusuk F1 Skoruna Sahip Zayif Servisler
+    # 2. Weakest services (lowest F1)
     table3_path = os.path.join(table_dir, "table3_per_class_f1.csv")
     if os.path.exists(table3_path):
         df_f1 = pd.read_csv(table3_path)

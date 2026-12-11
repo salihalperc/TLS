@@ -57,26 +57,29 @@ rfp = RF["params"]
 D = meta["data_config"]
 VAL_LABEL = f"Validation ({D['val_period_name']})"
 TEST_LABEL = f"Test ({D['test_period_name']})"
+LAT = V["inference_cpu_1k"]
+lat_s = lambda k, nd: (f"{LAT[k]['median_ms']:.{nd}f} (IQR {LAT[k]['iqr_ms'][0]:.{nd}f}-{LAT[k]['iqr_ms'][1]:.{nd}f})"
+                       if LAT.get(k, {}).get("median_ms") is not None else "TBD")
 tt = lambda k: pm(M[k]["train_time_sec"], 0) if M[k].get("train_time_sec") else "TBD"
 table2 = pd.DataFrame([
     {"Model": "Random Forest", "n_seeds": 1, "Train Macro-F1": f"{RF['train_macro_f1']:.4f}",
      "Val Macro-F1": f"{M['rf']['val_macro_f1']:.4f}", "Test Macro-F1": f"{M['rf']['test_macro_f1']:.4f}",
      "Test Accuracy": f"{M['rf']['test_accuracy']:.4f}", "Test Weighted-F1": f"{M['rf']['test_weighted_f1']:.4f}",
      "Train Time (s)": f"{M['rf']['config_from_rf_metrics_json']['train_time_sec']:.1f}",
-     "CPU ms / 1k flows": f"{RF['inference_cpu_1k_ms']['mean_ms']:.1f}",
+     "CPU ms / 1k flows (median)": lat_s("rf", 1),
      "Parameters / Config": f"{rfp['n_estimators']} trees, max_depth {rfp['max_depth']}, "
                             f"min_samples_leaf {rfp['min_samples_leaf']}"},
     {"Model": "MLP (no dropout)", "n_seeds": 5, "Train Macro-F1": pm(V["mlp_train_macro_f1"]),
      "Val Macro-F1": pm(M["mlp"]["val_macro_f1"]), "Test Macro-F1": pm(M["mlp"]["test_macro_f1"]),
      "Test Accuracy": pm(M["mlp"]["test_accuracy"]), "Test Weighted-F1": pm(M["mlp"]["test_weighted_f1"]),
      "Train Time (s)": tt("mlp"),
-     "CPU ms / 1k flows": f"{V['inference_cpu_1k']['mlp_final_seed1']['mean_ms']:.2f}",
+     "CPU ms / 1k flows (median)": lat_s("mlp", 2),
      "Parameters / Config": f"{V['params']['mlp_final_no_dropout_FlowMLPFinal']:,}"},
     {"Model": "1D-CNN", "n_seeds": 3, "Train Macro-F1": cnn_train,
      "Val Macro-F1": pm(M["cnn"]["val_macro_f1"]), "Test Macro-F1": pm(M["cnn"]["test_macro_f1"]),
      "Test Accuracy": pm(M["cnn"]["test_accuracy"]), "Test Weighted-F1": pm(M["cnn"]["test_weighted_f1"]),
      "Train Time (s)": tt("cnn"),
-     "CPU ms / 1k flows": f"{V['inference_cpu_1k']['cnn_PacketCNN1D']['mean_ms']:.1f}",
+     "CPU ms / 1k flows (median)": lat_s("cnn", 1),
      "Parameters / Config": f"{V['params']['cnn_PacketCNN1D']:,}"},
 ])
 table2.to_csv(f"{TAB}/table2_main_results.csv", index=False)
@@ -172,10 +175,7 @@ run_details = {
                         "cnn": "CrossEntropyLoss weighted by meta.json class_weights = 1/sqrt(n_c) normalised to mean 1 "
                                "(src/train_nn.py)", "meta_check": V["class_weights_meta"]},
     "rf_config": RF["params"],
-    "cpu_inference_ms_per_1000_flows": {"random_forest": RF["inference_cpu_1k_ms"],
-                                        "mlp": V["inference_cpu_1k"]["mlp_final_seed1"],
-                                        "cnn": V["inference_cpu_1k"]["cnn_PacketCNN1D"],
-                                        "torch_threads": V["inference_cpu_1k"]["torch_threads"]},
+    "cpu_inference_ms_per_1000_flows": V["inference_cpu_1k"],
     "scaler": {"artifact": "artifacts/scaler.joblib = StandardScaler fitted on the train split by src/preprocess.py "
                            "(copy of results/processed/scaler.joblib)"},
     "preprocessing_parity": PAR,

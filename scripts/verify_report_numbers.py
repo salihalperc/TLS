@@ -160,39 +160,64 @@ def main(with_datazoo: bool):
     elif "cnn_train_macro_f1" not in out:
         out["cnn_train_macro_f1"] = {"value": None, "reason": "no saved CNN weights / retrain metrics"}
 
-    # ---------------- 7. CPU inference latency, 1,000 test flows ----------------
-    def bench(fn, runs=3):
+    # ---------------- 7. CPU inference latency, 1,000 test flows: one protocol for all three models ----------------
+    # same thread count for torch (intra-op) and RF n_jobs, 1 warm-up call, LAT_RUNS timed calls on the same
+    # 1,000 test flows, CPU only; median and IQR (25th-75th percentile) reported
+    import hashlib
+    import platform as _pf
+    import joblib
+    import sklearn
+    LAT_THREADS, LAT_RUNS, LAT_N = 4, 20, 1000
+    sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest() if os.path.exists(f) else None
+
+    def bench(fn):
         fn()  # warm-up
         t = []
-        for _ in range(runs):
+        for _ in range(LAT_RUNS):
             t0 = time.perf_counter(); fn(); t.append((time.perf_counter() - t0) * 1000)
-        return {"mean_ms": float(np.mean(t)), "runs_ms": t, "n_runs": runs, "warm_up_runs": 1}
-    x_flow = torch.tensor(Xte[:1000], dtype=torch.float32)
-    x_ppi = torch.tensor(np.load(f"{P}/test_data.npz")["X_ppi"][:1000], dtype=torch.float32)
-    import hashlib
-    sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest() if os.path.exists(f) else None
-    # models/cnn.pt is the demo model; until it is replaced by this run's seed-1 weights it still holds the
-    # archived random-split model (old class order) -> no latency measured on it
-    cnn_pt_is_this_run = os.path.exists("models/cnn.pt") and sha("models/cnn.pt") == sha("models/cnn_seed1.pt")
-    mlp1 = umf.FlowMLPFinal(11, K)
-    mlp1.load_state_dict(torch.load("models/checkpoints/temp_final_mlp_seed1.pt", map_location="cpu"))
-    mlp1.eval()
+        q1, med, q3 = np.percentile(t, [25, 50, 75])
+        return {"median_ms": float(med), "iqr_ms": [float(q1), float(q3)], "iqr_width_ms": float(q3 - q1),
+                "min_ms": float(min(t)), "max_ms": float(max(t)), "runs_ms": t}
+
+    te_all = np.load(f"{P}/test_data.npz")
+    x_flow = torch.tensor(te_all["X_flow"][:LAT_N], dtype=torch.float32)
+    x_ppi = torch.tensor(te_all["X_ppi"][:LAT_N], dtype=torch.float32)
+    x_rf = te_all["X_flow"][:LAT_N].astype(np.float32)          # same dtype as src/train_rf.py
+    manifest_sha = json.load(open("models/manifest.json"))["artifact_sha256_hashes"]
+    torch.set_num_threads(LAT_THREADS)
+    lat = {}
     with torch.no_grad():
-        if cnn_pt_is_this_run:
-            cnn = PacketCNN1D(3, K)
-            cnn.load_state_dict(torch.load("models/cnn.pt", map_location="cpu")["state_dict"])
-            cnn.eval()
-            cnn_lat = bench(lambda: cnn(x_ppi))
-        else:
-            cnn_lat = None
-        out["inference_cpu_1k"] = {
-            "mlp_final_seed1": bench(lambda: mlp1(x_flow)),
-            "cnn_PacketCNN1D": cnn_lat,
-            "cnn_weights": "models/cnn.pt (= models/cnn_seed1.pt)" if cnn_pt_is_this_run else
-                           "SKIPPED: models/cnn.pt is not this run's cnn_seed1.pt (archived model); re-run after it is replaced",
-            "torch_threads": torch.get_num_threads(),
-            "note": "RF latency is measured in scripts/rf_train_eval.py on the re-fitted RF.",
-        }
+        ck = torch.load("models/mlp.pt", map_location="cpu")
+        mlp1 = umf.FlowMLPFinal(ck["config"]["in_features"], ck["config"]["num_classes"], ck["config"]["hidden_dims"])
+        mlp1.load_state_dict(ck["state_dict"]); mlp1.eval()
+        lat["mlp"] = {"model": "models/mlp.pt (MLP seed 1)", **bench(lambda: mlp1(x_flow))}
+        ck = torch.load("models/cnn.pt", map_location="cpu")
+        cnn = PacketCNN1D(ck["config"]["in_channels"], ck["config"]["num_classes"])
+        cnn.load_state_dict(ck["state_dict"]); cnn.eval()
+        lat["cnn"] = {"model": f"models/cnn.pt (tag {ck['config']['tag']})", **bench(lambda: cnn(x_ppi))}
+    if os.path.exists("models/rf.joblib"):
+        t0 = time.perf_counter()
+        rf = joblib.load("models/rf.joblib")
+        rf_load_s = time.perf_counter() - t0
+        rf.set_params(n_jobs=LAT_THREADS)
+        lat["rf"] = {"model": "models/rf.joblib", "load_time_s": rf_load_s,
+                     "sha256_matches_manifest": sha("models/rf.joblib") == manifest_sha.get("models/rf.joblib"),
+                     **bench(lambda: rf.predict(x_rf))}
+        del rf
+    else:
+        lat["rf"] = {"value": None, "reason": "models/rf.joblib missing (git-ignored; scripts/rf_train_eval.py writes it)"}
+    out["inference_cpu_1k"] = {
+        "protocol": {"device": "cpu", "flows_per_call": LAT_N, "first_test_flows": True, "warm_up_calls": 1,
+                     "timed_calls": LAT_RUNS, "threads": LAT_THREADS,
+                     "torch_num_threads": torch.get_num_threads(), "rf_n_jobs": LAT_THREADS,
+                     "timer": "time.perf_counter", "statistic": "median, IQR = 25th-75th percentile",
+                     "batch": "one call on all 1,000 flows (models in eval mode / torch.no_grad)"},
+        "hardware": {"cpu": subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"]).decode().strip()
+                     if _pf.system() == "Darwin" else _pf.processor(),
+                     "platform": _pf.platform()},
+        "versions": {"torch": torch.__version__, "scikit-learn": sklearn.__version__, "numpy": np.__version__},
+        **lat,
+    }
 
     # ---------------- 8. per-class CNN table + confused pairs (seed 1) with names ----------------
     c1 = np.load(f"{PRED}/cnn_seed1_preds.npz")
@@ -272,6 +297,13 @@ def main(with_datazoo: bool):
             "indices_with_different_class": int(sum(a != b for a, b in zip(an, bn))),
             "note": "artifacts/label_map.json must equal results/processed/label_map.json (same build)",
         }
+
+    # ---------------- 9d. categories (label_map category_name) and zero-support classes per split ----------------
+    cats = pd.Series([label_map[str(i)]["category_name"] for i in range(K)]).fillna("(none)")
+    out["categories"] = {"n_categories": int(cats.nunique()),
+                         "classes_per_category": {k: int(v) for k, v in cats.value_counts().sort_index().items()},
+                         "source": f"{P}/label_map.json category_name (datazoo class_info.categories_mapping)"}
+    out["zero_support_classes"] = {s: [name(i) for i in np.where(cnt[s] == 0)[0]] for s in ["train", "val", "test"]}
 
     # ---------------- 10. environment ----------------
     def sysctl(k):

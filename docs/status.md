@@ -23,7 +23,7 @@
 - Max in-PPI gap: train 284,793 ms, val 256,204 ms, test 198,195 ms. A 30 s idle timeout would split 1,960 train / 978 test flows → demo idle timeout set to 285 s.
 
 ## Fixed
-- label_map.json (was Service_<code>); build_label_map.py rewritten.
+- label_map.json (was Service_<code>); now written by src/preprocess.py (results/processed/label_map.json, copied to artifacts/).
 - scaler.joblib was identity (mean 0, scale 1) → exact original scaler recovered.
 - preprocess.py log_byte_ratio = log1p(BYTES_REV/(BYTES+1)) (was inverse).
 - models/cnn.pt, mlp.pt held configs only → now config + state_dict; models/rf.joblib saved (1.17 GB, keep out of git).
@@ -41,7 +41,7 @@
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
 - Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
 
-## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 7 DONE (Dec 11), steps 8-9 open
+## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 8 DONE (Dec 11), step 9 (demo) open
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
   val = Sun 20211010 (datazoo VALIDATION_DATES), test = W-2021-41; seeded uniform subsets 500k/200k/200k, random_state 420;
   apps with < 500 flows on all train dates removed (datazoo, before subsampling).
@@ -78,20 +78,13 @@
     (`rf_metrics.json` `inference_time_1k_sec`) is one cold call (time.time, no warm-up) right after fit.
   - Per-day (`cnn_per_day`): macro-F1 0.79-0.87; Wed/Sat/Sun lower mainly because 7-8 absent classes are still
     predicted (F1 0 in sklearn macro); on the 173 classes present all 7 days 0.83-0.87. Do not average into a test number.
-- MLP std printed by update_mlp_final.py is ddof=0 (0.0031); the report must use ddof=1 (0.0035). Same np.std
-  (ddof=0) in src/evaluate.py:115-127 and src/export_artifacts.py:156-164 (export_artifacts also has hardcoded
-  fallback stds 0.0002/0.0010/0.0023/0.0012): fix or retire before step 7 uses them.
+- MLP std printed by update_mlp_final.py was ddof=0 (0.0031); the report uses ddof=1 (0.0035). Fixed in step 7.
 
 ### Step 7 (Dec 11): artifacts, models, manifest, outputs
-- Sample std (ddof=1) everywhere a mean ± std over seeds is printed/stored: src/update_mlp_final.py, src/evaluate.py,
-  src/export_artifacts.py (hardcoded fallback means/stds, RF metrics and datazoo version removed: missing input
-  raises). Turkish prints/comments translated in update_mlp_final.py, train_rf.py, config.yaml (text only).
-  Still Turkish (not in scope): docstrings/comments/prints in src/export_artifacts.py, src/evaluate.py,
-  src/build_label_map.py, src/preprocess.py:107.
-- LEGACY, do not run: src/export_artifacts.py (overwrites models/cnn.pt + mlp.pt with config-only dicts, re-fits the
-  scaler on already-scaled X_flow, writes the manifest), src/build_label_map.py (old label_map format with app_code),
-  src/evaluate.py (MLP seeds 1-3 only, "300 trees", hardcoded param counts, reads missing mlp_seed1_log.csv).
-  Superseded by scripts/update_manifest.py and scripts/regenerate_outputs.py. Retire or fix in step 8.
+- Sample std (ddof=1) everywhere a mean ± std over seeds is printed/stored; hardcoded fallback values removed.
+  Turkish prints/comments translated in update_mlp_final.py, train_rf.py, config.yaml (text only).
+- Three legacy src/ scripts (config-only model export, old label-map builder, old evaluation tables) were superseded
+  by scripts/update_manifest.py and scripts/regenerate_outputs.py and deleted in step 8.
 - artifacts/label_map.json, scaler.joblib := results/processed copies (SHA-256 02080f8f..., 1608b0b6...; was 0a6b6233...,
   3629d81b...). Scaler reproduces stored train X_flow exactly (max abs diff 0.0). feature_order.json / ppi_config.json
   unchanged: they describe build_flow_vector / build_cnn_tensor, which are identical to commit 53e2bb7 (AST check).
@@ -120,8 +113,35 @@
 - Tests (Dec 11): test_artifacts 8/8, test_fit_on_train 6/6, demo: capture 9/9, flows 17/17, inference 2/2,
   leakage 4/4, pipeline 3/3, sources 3/3, tls_sni 7/7, pcap_parity 1/3 + 2 SKIP (own-traffic pcap missing),
   dataset_parity 5/7 FAIL (active timeout, above), server 1/2 FAIL (KeyError, above).
-- Stale claims left for step 8: docs/project_report.md:83 (≤ 30 epochs, patience 3), :88 and :104 (CNN retrain exact,
-  archived run), README.md:74 (archived training times), docs/demo_design.md:8 (100 % CNN parity, archived model).
+- Stale claims: project_report.md:83/88/104 and README.md:74 fixed in step 8 (report rewritten); docs/demo_design.md:8
+  (100 % CNN parity, archived model) left for step 9.
+
+### Step 8 (Dec 11): report and README
+- Deleted (nothing imported them): src/export_artifacts.py, src/build_label_map.py, src/evaluate.py. Remaining Turkish
+  strings translated (src/preprocess.py, src/plots.py, src/error_analysis.py, scripts/verify_ppi.py,
+  scripts/mlp_sanity_check.py); src/, scripts/, tests/, config.yaml now English only.
+- Latency: one protocol in scripts/verify_report_numbers.py (`inference_cpu_1k`): CPU, 4 threads (torch + RF n_jobs),
+  1 warm-up + 20 timed calls on the first 1,000 test flows, median + IQR, CPU model and versions recorded. Last run:
+  RF 30.27 ms (IQR 27.39-31.12), MLP 0.63 (0.59-0.67), CNN 197.95 (196.42-198.45). Values change slightly per run:
+  after any re-run of verify_report_numbers.py, re-run regenerate_outputs.py and update the report's Section 5.4/9.
+  rf_train_eval.json `inference_cpu_1k_ms` (mean of 3) and rf_metrics.json `inference_time_1k_sec` are no longer cited.
+- verify_report_numbers.py also writes `categories` (21 categories from label_map) and `zero_support_classes`
+  (val: microsoft-notes; test: none). regenerate_outputs.py table2 uses the new latency keys;
+  update_readme_results.py names the train/val dates.
+- docs/project_report.md rewritten from verified files (professor's feedback: 4.3 inputs + training settings,
+  3.1/3.3 classes and filter, 5.3 chronological validation, 4.4 train-only preprocessing, 6 per-class recall +
+  confusions, 7 per-day drift + QUIC/ECH/SNI scope; 5.1/5.2 main and archived tables; 10 limitations; 2 related work).
+  Checked by a script that re-derives 142 formatted values from their files (all present); no "CATEGORY" target,
+  "Packet Profile", "concept drift confirmed", "far superior", bare class codes.
+- Archived CNN val->test gap is 2.78 pp (archive verified_numbers `metrics.cnn.val_to_test_drop_pp` = 2.7834), not 2.79.
+  MLP gap grew (1.79 -> 2.55 pp); the report says so.
+- README: results table regenerated (scripts/update_readme_results.py), split description, reproducibility, training
+  times, commands, large files and limitations updated from files.
+- TBD: rows removed in cleaning (not measured).
+- docs/ppi_definition.md (old hardcoded values from scripts/verify_ppi.py) is no longer cited by the report; the
+  report cites results/demo_ppi_facts.json instead. scripts/verify_ppi.py and scripts/mlp_sanity_check.py are
+  archived-run tools (not re-run).
+- Tests unchanged vs step 7 (demo dataset_parity 5/7 and server 1/2 still FAIL, step 9).
 
 ### Open questions after step 6
 1. Rare-class filter: counted on Mon-Sat only (`datazoo.filter_counted_on_dates`), val day not included; counting
