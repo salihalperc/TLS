@@ -1,0 +1,8 @@
+20211011 (Mon): 200,000 flows, 183 classes, CNN macro-F1 0.8678 (n=3), 9.3 s
+20211012 (Tue): 200,000 flows, 183 classes, CNN macro-F1 0.8577 (n=3), 9.0 s
+20211013 (Wed): 200,000 flows, 176 classes, CNN macro-F1 0.8044 (n=3), 8.7 s
+20211014 (Thu): 200,000 flows, 182 classes, CNN macro-F1 0.8439 (n=3), 8.7 s
+20211015 (Fri): 200,000 flows, 182 classes, CNN macro-F1 0.8385 (n=3), 8.7 s
+20211016 (Sat): 200,000 flows, 176 classes, CNN macro-F1 0.7990 (n=3), 8.1 s
+20211017 (Sun): 200,000 flows, 175 classes, CNN macro-F1 0.7900 (n=3), 8.2 s
+-> results/cnn_per_day_test.json, results/predictions/cnn_per_day_preds.npz

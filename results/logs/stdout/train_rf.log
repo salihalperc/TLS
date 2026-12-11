@@ -1,0 +1,20 @@
+Loading preprocessed flow data...
+Train shape: (500000, 11), Val shape: (200000, 11), Test shape: (200000, 11)
+
+--- Starting Grid Search on Validation Set ---
+Params: max_depth=20, min_samples_leaf=1 | Val Macro-F1: 0.6285
+Params: max_depth=20, min_samples_leaf=5 | Val Macro-F1: 0.5915
+Params: max_depth=30, min_samples_leaf=1 | Val Macro-F1: 0.7131
+Params: max_depth=30, min_samples_leaf=5 | Val Macro-F1: 0.6449
+
+Best Grid Search Params: {'max_depth': 30, 'min_samples_leaf': 1} with Val Macro-F1: 0.7131
+
+Training final Random Forest model with best parameters...
+
+--- Random Forest Final Results ---
+Training Time: 114.12s
+Inference Time per 1,000 flows: 258.10ms
+Validation Macro-F1: 0.7131
+Test Macro-F1: 0.6909
+Test Accuracy: 0.7467
+Test Weighted-F1: 0.7444

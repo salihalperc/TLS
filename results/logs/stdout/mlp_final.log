@@ -1,0 +1,8 @@
+Güncellenmiş MLP (No Dropout) 5 Seed İle Eğitiliyor...
+  ✔ Seed 1 -> Val Macro-F1: 0.4723 | Test Macro-F1: 0.4446
+  ✔ Seed 2 -> Val Macro-F1: 0.4725 | Test Macro-F1: 0.4485
+  ✔ Seed 3 -> Val Macro-F1: 0.4744 | Test Macro-F1: 0.4498
+  ✔ Seed 4 -> Val Macro-F1: 0.4755 | Test Macro-F1: 0.4502
+  ✔ Seed 5 -> Val Macro-F1: 0.4681 | Test Macro-F1: 0.4421
+
+✅ 5-Seed Güncellemesi Tamamlandı! Ortalama Test Macro-F1: 0.4470 ± 0.0031
