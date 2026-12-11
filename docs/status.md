@@ -165,6 +165,23 @@
   (already on origin since b5e2778; data CC BY 4.0, attribution in NOTICE.md); no LFS, no history rewrite.
 - Next after the merge: M3 manual live tests (own-traffic parity pcap, rehearsal pcap, ipt_rounding choice), M4, M5.
 
+### Report revision (Dec 11, branch report-fixes, not merged)
+- Figures: eda_ppi_lengths.png / eda_feature_histograms.png were written by src/preprocess.py in b5e2778, the same
+  commit as results/processed/ (the chrono-val data build). Re-drawn from results/processed/train_data.npz with the
+  same plot code and the default (MacOSX) backend they are byte-identical, so they were NOT regenerated. Under the Agg
+  backend that scripts/regenerate_outputs.py forces, the bytes differ (rendering only), so they were not added there.
+  Filesystem mtimes are checkout times (all 11:32) and say nothing.
+- scripts/verify_report_numbers.py: new key `per_class_cnn_seed1` (median recall, n below 0.70 / 0.50, Spearman
+  recall vs train support via scipy 1.17.1, train-support medians); new flag --reuse-latency; without
+  --with-datazoo the stored `datazoo` block is kept; both listed in `reused_from_previous_run`. Run with
+  --reuse-latency: verified_numbers.json changed only by the two added keys.
+- docs/project_report.md: §1 motivation + RQ1-3 + contributions; conventions line; §3.4 log1p note; §4.4 label
+  encoder row; §5.4 title + batch-size-1 note; §6.1 seed-1 statement + per_class_cnn_seed1 keys; §7.2 QUIC
+  consequence; §8 figure provenance; new §9 Live Demo (Summary -> §10, Limitations -> §11); §10 items 3-6; §11 three
+  limitations (seed wording: seeds also change mini-batch order via torch.manual_seed + shuffled DataLoader).
+- Checks: banned phrases 0, figure paths exist, README table up to date, test_artifacts 8/8.
+- Live accuracy in report §9: TBD (demo/VALIDATION.md, after the rehearsal).
+
 ### Open questions after step 6
 1. Rare-class filter: counted on Mon-Sat only (`datazoo.filter_counted_on_dates`), val day not included; counting
    Sunday too would change 0 classes (`datazoo.classes_changed_if_val_date_were_counted`). Closed, no action.
