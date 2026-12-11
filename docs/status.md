@@ -16,14 +16,14 @@
 - Seeds: CNN n=3, MLP n=5, RF n=1. CNN test macro-F1 0.8485 ± 0.0028.
 - CNN uses weighted CE (1/sqrt(n_c), mean 1); MLP sklearn 'balanced'; RF balanced_subsample.
 - Labels mapped to real names via datazoo encoder + servicemap.csv (count correlation r = 1.00000).
-- CNN seed-1 retrain reproduces logged run exactly (100 % test preds); train F1 0.9131.
+- CNN seed-1 retrain reproduces logged run exactly (100 % test preds); train F1 0.9131. (ARCHIVED random-split run only; not re-checked for chrono-val.)
 - Row-level parity on 26,045 matched raw test flows: build_cnn_tensor max abs diff 0.0, CNN preds 100 %; flow vectors 4.8e-7 with recovered scaler, MLP 100 % (500 flows).
 - PPI_ROUNDTRIPS = number of +1 packets directly followed by a -1 packet: matches 100 % of stored train (500k), val (200k), test (200k) flows (scaler inverted; results/demo_ppi_facts.json). PPI_LEN = payload packets in PPI, 100 %.
 - Stored IPTs are whole ms: 100 % of real-packet ipt values equal float32(log1p(integer)) in all splits; first ipt always 0. Non-first exact-zero share 48.4 % (train) / 49.0 % (test).
 - Max in-PPI gap: train 284,793 ms, val 256,204 ms, test 198,195 ms. A 30 s idle timeout would split 1,960 train / 978 test flows → demo idle timeout set to 285 s.
 
 ## Fixed
-- label_map.json (was Service_<code>); build_label_map.py rewritten.
+- label_map.json (was Service_<code>); now written by src/preprocess.py (results/processed/label_map.json, copied to artifacts/).
 - scaler.joblib was identity (mean 0, scale 1) → exact original scaler recovered.
 - preprocess.py log_byte_ratio = log1p(BYTES_REV/(BYTES+1)) (was inverse).
 - models/cnn.pt, mlp.pt held configs only → now config + state_dict; models/rf.joblib saved (1.17 GB, keep out of git).
@@ -41,11 +41,157 @@
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
 - Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
 
+## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 9 DONE (Dec 11)
+- Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
+  val = Sun 20211010 (datazoo VALIDATION_DATES), test = W-2021-41; seeded uniform subsets 500k/200k/200k, random_state 420;
+  apps with < 500 flows on all train dates removed (datazoo, before subsampling).
+- Old random-split results -> results/archive_random_val/ (README there). Old processed npz stay in commit 53e2bb7.
+- src/data.py + src/preprocess.py rebuild results/processed/ (X_ppi, X_flow_raw, X_flow, y, meta.json, scaler.joblib,
+  label_map.json) in < 1 min; tests/test_fit_on_train.py 6/6 (scaler/class weights from train only, chronology,
+  sizes, datazoo rebuild identical; indices also identical with the datazoo cache bypassed).
+- Training code fixed before retraining: train_nn.py best-weights deep copy; update_mlp_final.py measures train time
+  (the archived 12.5 s was typed), saves val preds and epoch logs, no longer edits the manifest; train_rf.py label-only preds.
+- New: scripts/eval_cnn_per_day.py, scripts/check_training_outputs.py, docs/training_commands.md (the user runs step 5).
+- Before step 5: MLP stopping rule aligned with CNN (epochs, patience_es, strict improvement), from config.yaml.
+  Remaining MLP/CNN training differences listed in docs/training_commands.md; report them in step 6.
+  docs/project_report.md:83 is stale (≤ 30 epochs, patience 3); fix with the report (step 6 did not edit the report).
+- Until step 6, artifacts/ and models/ are still the archived set (old class index order), so tests that combine them
+  with the new processed data or with archived files fail; this is expected and resolved in steps 7-8.
+
+### Step 5 (Dec 10-11) and step 6 (Dec 11)
+- Step 5 run by the user at code commit 25b1b0d (`results/logs/stdout/commit.txt`); `check_training_outputs.py` passed
+  for rf, mlp, cnn, perday. Outputs committed in 1aa4737 (models/rf.joblib stays ignored). `results/logs/` is
+  NOT committed yet: scanned, no local paths / user names / hostnames (only relative paths, commit hash, device mps).
+- `scripts/verify_report_numbers.py` adapted to this run (class names from results/processed/label_map.json; logs = *.csv
+  only; CNN train F1 from cnn_seed*_metrics.json; MLP latency on seed 1 by name (before: last loop variable = seed 5);
+  CNN latency SKIPPED while models/cnn.pt is the archived model; datazoo section rewritten (old helper no longer
+  exists); new keys `cnn_per_day`, `label_order_vs_artifacts`, `metrics.*.train_time_sec`). Nothing from
+  results/archive_random_val/ is read. Also writes results/per_class_cnn.csv, results/tables/top5_confused_cnn.csv.
+- Key results (all `results/verified_numbers.json` unless noted; mean ± sample std):
+  - CNN n=3: val `metrics.cnn.val_macro_f1` 0.8726 ± 0.0030, test `metrics.cnn.test_macro_f1` 0.8565 ± 0.0050,
+    acc 0.8915 ± 0.0025, train `cnn_train_macro_f1` 0.9175 ± 0.0033, time `metrics.cnn.train_time_sec` 1,079 ± 37 s.
+  - MLP n=5: val 0.4726 ± 0.0028, test 0.4470 ± 0.0035, acc 0.5236 ± 0.0032, train `mlp_train_macro_f1`
+    0.4788 ± 0.0031, time 332 ± 21 s; epochs run 29/34/32/35/29, best 24/29/27/30/24 (`training_logs`).
+  - RF n=1: val 0.7131, test 0.6909, acc 0.7467 (`metrics.rf`); train 0.9996 and latency 30.96 ms/1k
+    (`results/rf_train_eval.json` `train_macro_f1`, `inference_cpu_1k_ms.mean_ms`); re-fit reproduces saved preds 1.0.
+  - Report uses rf_train_eval.json latency only (warm-up + mean of 3, perf_counter). train_rf.py's 258.1 ms/1k
+    (`rf_metrics.json` `inference_time_1k_sec`) is one cold call (time.time, no warm-up) right after fit.
+  - Per-day (`cnn_per_day`): macro-F1 0.79-0.87; Wed/Sat/Sun lower mainly because 7-8 absent classes are still
+    predicted (F1 0 in sklearn macro); on the 173 classes present all 7 days 0.83-0.87. Do not average into a test number.
+- MLP std printed by update_mlp_final.py was ddof=0 (0.0031); the report uses ddof=1 (0.0035). Fixed in step 7.
+
+### Step 7 (Dec 11): artifacts, models, manifest, outputs
+- Sample std (ddof=1) everywhere a mean ± std over seeds is printed/stored; hardcoded fallback values removed.
+  Turkish prints/comments translated in update_mlp_final.py, train_rf.py, config.yaml (text only).
+- Three legacy src/ scripts (config-only model export, old label-map builder, old evaluation tables) were superseded
+  by scripts/update_manifest.py and scripts/regenerate_outputs.py and deleted in step 8.
+- artifacts/label_map.json, scaler.joblib := results/processed copies (SHA-256 02080f8f..., 1608b0b6...; was 0a6b6233...,
+  3629d81b...). Scaler reproduces stored train X_flow exactly (max abs diff 0.0). feature_order.json / ppi_config.json
+  unchanged: they describe build_flow_vector / build_cnn_tensor, which are identical to commit 53e2bb7 (AST check).
+  New label_map has no app_code field (only read via .get fallbacks). `label_order_vs_artifacts.same_order`: true.
+- models/cnn.pt := models/cnn_seed1.pt (pre-fixed demo choice); models/mlp.pt from MLP seed 1 (scripts/update_manifest.py,
+  num_classes/in_features now read from meta.json; stale notes "99.54 %", "seed 1 retrain" replaced by values from files).
+  CPU reload: MLP 1.0, CNN 0.999995 = 1 of 200,000 test flows (row 170203: top-2 softmax 0.2081475 vs 0.2081473, exact
+  tie; trained on mps) -> results/preprocessing_parity.json `model_parity`. Exact CNN 1.0 claims no longer hold.
+- artifacts/sni_domains.json rebuilt: byte-identical (keyed by name; 791/803 patterns map to training classes).
+- scripts/check_preprocessing_parity.py rewritten for the reproducible build (datazoo test split = stored rows 1:1;
+  no row matching, no scaler recovery, does NOT write artifacts/): all 200,000 test rows: PPI and flow vector max abs
+  diff 0.0, labels identical. Fixture results/fixtures/parity_500.npz = seeded random 500 rows (random_state 420).
+- results/demo_ppi_facts.json: max in-PPI gap 299,906 ms (train), 172,894 (val), 291,511 (test). demo/config.yaml
+  idle_timeout_s 285 -> 300 (user decision; = CESNET 300 s active timeout). docs/demo_design.md §4/§15 still say
+  30 s / 285 s -> fix in step 9.
+- NEW demo finding: 780 train / 300 val / 272 test stored flows have a PPI span > 300 s (max 317-318 s), so the demo's
+  active_timeout_s 300 splits them. Fixture row 450 (305.8 s) fails demo/tests/test_dataset_parity.py
+  test_packet_path_reproduces_stored_tensor_all_ipt_modes (+ dependent CNN test). Not fixed (demo code / design
+  decision for step 9): e.g. active timeout > 318 s in the assembler, or document the split.
+- demo/server.py:68-69 reads verified_numbers key cnn_seed1_retrain_vs_logged (archived run) -> KeyError,
+  demo/tests/test_server.py test_rest_and_websocket FAILS. Fix in step 9 (demo code).
+- verify_report_numbers.py: CNN latency on models/cnn.pt 201.9 ms/1k, MLP 0.72 ms/1k (3 runs + 1 warm-up, 8 torch
+  threads, `inference_cpu_1k`); RF 30.96 ms/1k (rf_train_eval.json, 3 runs, n_jobs 4). Latency varies run to run.
+- regenerate_outputs.py adapted (CNN train F1 / train time from verified_numbers, labels from meta, run_details split
+  description from config, no archived inputs); wrote run_details.json, tables/table2, table3, 5 figures.
+- Tests (Dec 11): test_artifacts 8/8, test_fit_on_train 6/6, demo: capture 9/9, flows 17/17, inference 2/2,
+  leakage 4/4, pipeline 3/3, sources 3/3, tls_sni 7/7, pcap_parity 1/3 + 2 SKIP (own-traffic pcap missing),
+  dataset_parity 5/7 FAIL (active timeout, above), server 1/2 FAIL (KeyError, above).
+- Stale claims: project_report.md:83/88/104 and README.md:74 fixed in step 8 (report rewritten); docs/demo_design.md:8
+  (100 % CNN parity, archived model) left for step 9.
+
+### Step 8 (Dec 11): report and README
+- Deleted (nothing imported them): src/export_artifacts.py, src/build_label_map.py, src/evaluate.py. Remaining Turkish
+  strings translated (src/preprocess.py, src/plots.py, src/error_analysis.py, scripts/verify_ppi.py,
+  scripts/mlp_sanity_check.py); src/, scripts/, tests/, config.yaml now English only.
+- Latency: one protocol in scripts/verify_report_numbers.py (`inference_cpu_1k`): CPU, 4 threads (torch + RF n_jobs),
+  1 warm-up + 20 timed calls on the first 1,000 test flows, median + IQR, CPU model and versions recorded. Last run:
+  RF 30.27 ms (IQR 27.39-31.12), MLP 0.63 (0.59-0.67), CNN 197.95 (196.42-198.45). Values change slightly per run:
+  after any re-run of verify_report_numbers.py, re-run regenerate_outputs.py and update the report's Section 5.4/9.
+  rf_train_eval.json `inference_cpu_1k_ms` (mean of 3) and rf_metrics.json `inference_time_1k_sec` are no longer cited.
+- verify_report_numbers.py also writes `categories` (21 categories from label_map) and `zero_support_classes`
+  (val: microsoft-notes; test: none). regenerate_outputs.py table2 uses the new latency keys;
+  update_readme_results.py names the train/val dates.
+- docs/project_report.md rewritten from verified files (professor's feedback: 4.3 inputs + training settings,
+  3.1/3.3 classes and filter, 5.3 chronological validation, 4.4 train-only preprocessing, 6 per-class recall +
+  confusions, 7 per-day drift + QUIC/ECH/SNI scope; 5.1/5.2 main and archived tables; 10 limitations; 2 related work).
+  Checked by a script that re-derives 142 formatted values from their files (all present); no "CATEGORY" target,
+  "Packet Profile", "concept drift confirmed", "far superior", bare class codes.
+- Archived CNN val->test gap is 2.78 pp (archive verified_numbers `metrics.cnn.val_to_test_drop_pp` = 2.7834), not 2.79.
+  MLP gap grew (1.79 -> 2.55 pp); the report says so.
+- README: results table regenerated (scripts/update_readme_results.py), split description, reproducibility, training
+  times, commands, large files and limitations updated from files.
+- (step 9: the "rows removed in cleaning" TBD was deleted; the chrono-val build has no cleaning step.)
+- docs/ppi_definition.md (old hardcoded values from scripts/verify_ppi.py) is no longer cited by the report; the
+  report cites results/demo_ppi_facts.json instead. scripts/verify_ppi.py and scripts/mlp_sanity_check.py are
+  archived-run tools (not re-run).
+- Tests unchanged vs step 7 (demo dataset_parity 5/7 and server 1/2 still FAIL, step 9).
+
+### Step 9 (Dec 11): demo fixes and docs
+- Timeouts from data: scripts/check_demo_ppi_facts.py adds `*.max_ppi_span_ms`, `*.flows_with_ppi_span_gt_300000ms`,
+  `max_ppi_span_ms_all_splits` (318,282 ms, val) to results/demo_ppi_facts.json. demo/config.yaml: idle_timeout_s 300
+  (= ceil(max_ipt_ms_all_splits)), active_timeout_s 300 -> 319 (= ceil(max_ppi_span_ms_all_splits)); wrong
+  "300 s = CESNET active timeout" claim removed. Stored flows split: old active 300 s 780/300/272, new 319 s 0/0/0;
+  idle 300 s 0/0/0. New test test_configured_active_timeout_splits_no_stored_flow.
+- demo/server.py: /api/metrics reads verified_numbers (metrics, inference_cpu_1k.cnn.median_ms + protocol) and the demo
+  model's tag from models/cnn.pt -> results/predictions/<tag>_metrics.json; no cnn_seed1_retrain_vs_logged.
+  UI line shows train -> val -> test periods. Server run in DATASET mode: /api/status + /api/metrics OK.
+- Tests: all pass (test_artifacts 8/8, test_fit_on_train 6/6, demo dataset_parity 8/8, server 2/2, others as step 7);
+  2 SKIP in test_pcap_parity (own-traffic pcap is git-ignored, not recorded yet).
+- Docs: demo_design.md §0/§2 P5/§4/§5/§10/§11/§12/§15; training_commands.md status; CLAUDE.md -> status.md +
+  training_commands.md; ann_fix_prompts.md marked ARCHIVED. Report §3.3 class arithmetic, cleaning TBD deleted,
+  CNN lower-bound sentence (report + README).
+- Privacy check: no pcap, fixtures, demo/data, data/, rf.joblib, VALIDATION.md, demo_ipt_rounding.json tracked.
+  Test IPs are synthetic: RFC 5737 documentation ranges, RFC 1918 private (10.x) and loopback; no captured addresses.
+  Domains only synthetic test SNIs, references and the public servicemap (artifacts/sni_domains.json).
+- results/processed/train_data.npz is 57.5 MB (tracked, GitHub warns > 50 MB); it can be rebuilt bit-identically from
+  datazoo (tests/test_fit_on_train.py); untracking it is an open option. User decision (Dec 11): accepted as is
+  (already on origin since b5e2778; data CC BY 4.0, attribution in NOTICE.md); no LFS, no history rewrite.
+- Next after the merge: M3 manual live tests (own-traffic parity pcap, rehearsal pcap, ipt_rounding choice), M4, M5.
+
+### Open questions after step 6
+1. Rare-class filter: counted on Mon-Sat only (`datazoo.filter_counted_on_dates`), val day not included; counting
+   Sunday too would change 0 classes (`datazoo.classes_changed_if_val_date_were_counted`). Closed, no action.
+2. MLP underfits: train 0.4788 vs val 0.4726 (0.6 pp gap), both far below CNN; early stopping triggered for all seeds.
+   Final MLP = no dropout: `FlowMLPFinal` in src/update_mlp_final.py:30-44 has no Dropout layer (src/models.py FlowMLP
+   has Dropout 0.3 and is not the final model). Turkish prints in update_mlp_final.py:81, :168 (not changed yet).
+3. CNN best epoch 50/49/48 of 50 (`cnn_metrics_json`): early stopping never triggered; val F1 still rising under LR
+   decay -> limitation (50-epoch cap), no retrain planned. Bit-exact retrain reproducibility was verified on the
+   archived run only (this file "Verified" section, docs/project_report.md:88, :104); MPS retrain not re-checked.
+4. RF best params at grid edge (max_depth 30 = largest in config.yaml rf.max_depth_grid; avg_tree_depth 30.0): limitation.
+5. Label order: same 183 classes as artifacts/label_map.json but 181/183 indices differ
+   (`label_order_vs_artifacts`) -> every artifact/fixture indexed by class must be regenerated together:
+   artifacts/label_map.json + scaler.joblib (from results/processed), models/cnn.pt = copy of models/cnn_seed1.pt
+   (fixed in advance, not chosen by test score), models/mlp.pt + models/manifest.json (scripts/update_manifest.py),
+   artifacts/sni_domains.json (scripts/build_sni_map.py; keyed by name, regenerate for provenance),
+   results/fixtures/parity_500.npz + results/preprocessing_parity.json (scripts/check_preprocessing_parity.py),
+   results/demo_ppi_facts.json (scripts/check_demo_ppi_facts.py), demo fixtures, tests (tests/test_artifacts.py,
+   demo/tests/*), README results table (scripts/update_readme_results.py), results/tables + figures
+   (scripts/regenerate_outputs.py). Then re-run verify_report_numbers.py for CNN latency.
+6. Commit results/logs/ (proposed: yes, no private data found) - awaiting the user's decision.
+
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).
 - CNN prediction files (results/predictions/cnn_seed*_preds.npz) rewritten label-only (y_val/test_true/pred; labels checked identical), probability arrays dropped (never read); src/train_nn.py now saves labels only. MLP checkpoints moved results/temp_*.pt -> models/checkpoints/ (paths fixed in 5 scripts + report).
 - Kept out of git: data/, models/rf.joblib, rf_preds.npz (52 MB, with probabilities), own captures (*.pcap*, demo/tests/fixtures/, demo/data/, demo/VALIDATION.md, results/demo_ipt_rounding.json). Tests needing them SKIP with the reason.
-- docs/ann_fix_prompts.md moved from the repo root. Synthetic test IPs now in documentation ranges (RFC 5737).
+- docs/ann_fix_prompts.md moved from the repo root. Test IPs are synthetic: RFC 5737 documentation ranges, RFC 1918
+  private (10.x) and loopback; no captured addresses.
 
 ## Never do
 - Write a number from memory or hardcode one in a script; if unknown, write TBD.

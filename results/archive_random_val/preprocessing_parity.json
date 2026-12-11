@@ -1,0 +1,68 @@
+{
+  "raw_sample_size": 600000,
+  "stored_test_rows": 200000,
+  "unique_full_ppi_matches": 26045,
+  "ambiguous_matches": 7375,
+  "expected_overlap_if_random": 24890.78648870031,
+  "datazoo_full_test_size": 4821061,
+  "flow_stats": {
+    "rows_consistent_all_11_features_resid_lt_1e-5": 23782,
+    "share_consistent": 0.9131119216740258,
+    "per_feature_share_consistent": {
+      "log_BYTES": 0.9620656555960837,
+      "log_BYTES_REV": 0.9724707237473603,
+      "log_PACKETS": 0.9671338068727203,
+      "log_PACKETS_REV": 0.9779612209637166,
+      "log_DURATION": 0.9131887118448838,
+      "log_PPI_LEN": 1.0,
+      "log_PPI_DURATION": 1.0,
+      "log_PPI_ROUNDTRIPS": 1.0,
+      "log_bytes_per_pkt": 0.9619888654252255,
+      "log_bytes_per_pkt_rev": 0.9724323286619313,
+      "log_byte_ratio": 0.9561912075254367
+    },
+    "recovered_scaler_mean": {
+      "log_BYTES": 7.970245951966253,
+      "log_BYTES_REV": 8.949931399788879,
+      "log_PACKETS": 2.828429217703218,
+      "log_PACKETS_REV": 2.8806894821753954,
+      "log_DURATION": 1.0896017095551964,
+      "log_PPI_LEN": 2.687038850375985,
+      "log_PPI_DURATION": 0.6557877158833766,
+      "log_PPI_ROUNDTRIPS": 1.3833591360240807,
+      "log_bytes_per_pkt": 5.2231182218787096,
+      "log_bytes_per_pkt_rev": 6.148858902774265,
+      "log_byte_ratio": 1.4258138495128247
+    },
+    "recovered_scaler_scale": {
+      "log_BYTES": 1.0162338283628,
+      "log_BYTES_REV": 1.4032061484075213,
+      "log_PACKETS": 0.8325559280042033,
+      "log_PACKETS_REV": 1.011735456193429,
+      "log_DURATION": 1.2533515525101986,
+      "log_PPI_LEN": 0.5011579543270444,
+      "log_PPI_DURATION": 1.0109759983034257,
+      "log_PPI_ROUNDTRIPS": 0.3065574244682805,
+      "log_bytes_per_pkt": 0.5964713135542236,
+      "log_bytes_per_pkt_rev": 0.6423166841414821,
+      "log_byte_ratio": 0.8532716123210954
+    },
+    "note": "inconsistent rows differ only in BYTES/PACKETS/DURATION-based columns; PPI_* columns are 100% consistent. Likely distinct flow records with identical first-30-packet PPI (not verified)."
+  },
+  "ppi_parity": {
+    "n_flows": 500,
+    "max_abs_diff_per_channel": {
+      "ipt": 0.0,
+      "direction": 0.0,
+      "size": 0.0
+    },
+    "all_matched_rows_max_abs_diff": 0.0
+  },
+  "model_parity": {
+    "cnn_500_pred_agreement": 1.0,
+    "cnn_all_matched_pred_agreement": 1.0,
+    "cnn_all_matched_n": 26045,
+    "flow_500_max_abs_diff_vs_stored_X_flow": 4.76837158203125e-07,
+    "mlp_500_pred_agreement": 1.0
+  }
+}

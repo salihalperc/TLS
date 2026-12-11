@@ -92,6 +92,21 @@ def test_configured_idle_timeout_splits_no_stored_flow():
     assert t_cfg * 1000 > facts["max_ipt_ms_all_splits"] >= max_test_ms
 
 
+def test_configured_active_timeout_splits_no_stored_flow():
+    """No stored flow's PPI span (first to last payload packet) reaches the configured active timeout (a flow ends
+    when its duration >= active_timeout_s). Test split recomputed here; all splits from results/demo_ppi_facts.json."""
+    import json
+    t_act = FlowTable.from_config(os.path.join(ROOT, "demo", "config.yaml")).active_timeout_s
+    Xp = _cache["stored"]["X_ppi"] if "stored" in _cache else np.load(os.path.join(ROOT, "results/processed/test_data.npz"))["X_ppi"]
+    real = Xp[:, 1, :] != 0
+    max_test_span_ms = float((np.rint(np.expm1(Xp[:, 0, :].astype(np.float64))) * real).sum(1).max())
+    facts = json.load(open(os.path.join(ROOT, "results/demo_ppi_facts.json")))
+    assert facts["test"]["max_ppi_span_ms"] == max_test_span_ms
+    print(f"    active_timeout={t_act} s; max PPI span: test {max_test_span_ms:.0f} ms, "
+          f"all splits {facts['max_ppi_span_ms_all_splits']:.0f} ms")
+    assert t_act * 1000 > facts["max_ppi_span_ms_all_splits"] >= max_test_span_ms
+
+
 def test_roundtrip_rule_on_all_stored_test_flows():
     """PPI_ROUNDTRIPS recovered from stored X_flow (inverse of the exact scaler) == rule on the stored directions."""
     import joblib

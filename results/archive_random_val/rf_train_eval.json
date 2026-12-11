@@ -1,0 +1,31 @@
+{
+  "params": {
+    "n_estimators": 100,
+    "max_depth": 30,
+    "min_samples_leaf": 1,
+    "class_weight": "balanced_subsample",
+    "n_jobs": 4,
+    "random_state": 1
+  },
+  "fit_time_s": 101.24720341699867,
+  "reproduces_saved_val_preds_fraction": 0.995045,
+  "reproduces_saved_test_preds_fraction": 0.99539,
+  "train_macro_f1": 0.9995158980484333,
+  "train_accuracy": 0.999074,
+  "val_macro_f1_refit": 0.7227206685990658,
+  "test_macro_f1_refit": 0.6905043945124407,
+  "inference_cpu_1k_ms": {
+    "mean_ms": 26.246389000637766,
+    "runs_ms": [
+      26.513542001339374,
+      26.343249999627005,
+      25.882375000946922
+    ],
+    "n_jobs": 4
+  },
+  "saved_model": {
+    "path": "models/rf.joblib",
+    "size_mb": 1172.0921382904053,
+    "dump_time_s": 70.08128712500184
+  }
+}

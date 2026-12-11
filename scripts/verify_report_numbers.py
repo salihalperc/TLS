@@ -39,7 +39,10 @@ def ms(values):
 def main(with_datazoo: bool):
     out = {}
     meta = json.load(open(f"{P}/meta.json"))
-    label_map = json.load(open("artifacts/label_map.json"))
+    # class names of THIS build (results/processed is written by src/preprocess.py together with the
+    # predictions' label order); artifacts/label_map.json is only refreshed when the models are published
+    label_map = json.load(open(f"{P}/label_map.json"))
+    assert [label_map[str(i)]["service_name"] for i in range(meta["num_classes"])] == meta["class_names"]
     K = meta["num_classes"]
     name = lambda i: label_map[str(int(i))]["service_name"]
 
@@ -80,7 +83,8 @@ def main(with_datazoo: bool):
                        else m["val_macro_f1"])
             ttime.append(m.get("train_time_sec"))
         res[model] = {"val_macro_f1": ms(val), "test_macro_f1": ms(test), "test_accuracy": ms(acc),
-                      "test_weighted_f1": ms(wf1), "train_time_sec_per_seed": ttime}
+                      "test_weighted_f1": ms(wf1), "train_time_sec_per_seed": ttime,
+                      "train_time_sec": ms(ttime) if None not in ttime else None}
     p = np.load(f"{PRED}/rf_preds.npz")
     rfm = json.load(open(f"{PRED}/rf_metrics.json"))
     res["rf"] = {"n_runs": 1,
@@ -99,15 +103,15 @@ def main(with_datazoo: bool):
 
     # ---------------- 4. epochs from training logs ----------------
     ep = {}
-    for f in sorted(os.listdir(LOGS)):
+    for f in sorted(f for f in os.listdir(LOGS) if f.endswith(".csv")):
         d = pd.read_csv(f"{LOGS}/{f}")
         ep[f] = {"epochs_run": int(d.epoch.max()), "best_val_epoch": int(d.loc[d.val_macro_f1.idxmax(), "epoch"]),
                  "sum_epoch_time_s": float(d.epoch_time.sum()), "median_epoch_time_s": float(d.epoch_time.median()),
                  "max_epoch_time_s": float(d.epoch_time.max())}
     out["training_logs"] = ep
-    out["training_logs_note"] = ("cnn_seed*_log.csv come from src/train_nn.py (the CNN in the report). "
-                                 "mlp_seed*_log.csv come from src/train_nn.py with the dropout FlowMLP, NOT the final "
-                                 "no-dropout MLP (src/update_mlp_final.py), which logs no epochs/time.")
+    out["training_logs_note"] = ("cnn_seed*_log.csv come from src/train_nn.py (the CNN in the report); "
+                                 "mlp_final_seed*_log.csv come from src/update_mlp_final.py (final no-dropout MLP). "
+                                 "best_val_epoch = first epoch with the maximum val_macro_f1 in the log.")
 
     # ---------------- 5. parameter counts ----------------
     spec = __import__("importlib.util").util.spec_from_file_location("umf", "src/update_mlp_final.py")
@@ -133,6 +137,13 @@ def main(with_datazoo: bool):
         repro.append(float((pte == np.load(f"{PRED}/mlp_seed{s}_preds.npz")["y_test_pred"]).mean()))
     out["mlp_train_macro_f1"] = ms(tr_f1)
     out["mlp_checkpoint_reproduces_saved_test_preds_fraction"] = repro
+    cnn_m = {s: json.load(open(f"{PRED}/cnn_seed{s}_metrics.json")) for s in [1, 2, 3]}
+    if all("train_macro_f1" in m for m in cnn_m.values()):
+        out["cnn_train_macro_f1"] = {**ms([cnn_m[s]["train_macro_f1"] for s in [1, 2, 3]]),
+                                     "source": "results/predictions/cnn_seed{1,2,3}_metrics.json train_macro_f1"}
+    out["cnn_metrics_json"] = {f"seed{s}": {k: m.get(k) for k in ["epochs_run", "best_val_epoch", "evaluated_weights",
+                                                                  "device", "train_time_sec", "num_params"]}
+                               for s, m in cnn_m.items()}
     rt_path = f"{PRED}/cnn_seed1_retrain_metrics.json"
     if os.path.exists(rt_path):
         rt = json.load(open(rt_path))
@@ -146,46 +157,83 @@ def main(with_datazoo: bool):
             (rt_preds == np.load(f"{PRED}/cnn_seed1_preds.npz")["y_test_pred"]).mean())
         out["cnn_seed1_retrain_vs_logged"]["train_time_sec"] = rt["train_time_sec"]
         out["cnn_seed1_retrain_vs_logged"]["epochs_run"] = rt["epochs_run"]
-    else:
+    elif "cnn_train_macro_f1" not in out:
         out["cnn_train_macro_f1"] = {"value": None, "reason": "no saved CNN weights / retrain metrics"}
 
-    # ---------------- 7. CPU inference latency, 1,000 test flows ----------------
-    def bench(fn, runs=3):
+    # ---------------- 7. CPU inference latency, 1,000 test flows: one protocol for all three models ----------------
+    # same thread count for torch (intra-op) and RF n_jobs, 1 warm-up call, LAT_RUNS timed calls on the same
+    # 1,000 test flows, CPU only; median and IQR (25th-75th percentile) reported
+    import hashlib
+    import platform as _pf
+    import joblib
+    import sklearn
+    LAT_THREADS, LAT_RUNS, LAT_N = 4, 20, 1000
+    sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest() if os.path.exists(f) else None
+
+    def bench(fn):
         fn()  # warm-up
         t = []
-        for _ in range(runs):
+        for _ in range(LAT_RUNS):
             t0 = time.perf_counter(); fn(); t.append((time.perf_counter() - t0) * 1000)
-        return {"mean_ms": float(np.mean(t)), "runs_ms": t}
-    x_flow = torch.tensor(Xte[:1000], dtype=torch.float32)
-    x_ppi = torch.tensor(np.load(f"{P}/test_data.npz")["X_ppi"][:1000], dtype=torch.float32)
-    cnn = PacketCNN1D(3, K)
-    ck = torch.load("models/cnn.pt", map_location="cpu") if os.path.exists("models/cnn.pt") else {}
-    cnn_weights = "models/cnn.pt (trained, seed 1)" if "state_dict" in ck else "random init"
-    if "state_dict" in ck:
-        cnn.load_state_dict(ck["state_dict"])
-    cnn.eval()
+        q1, med, q3 = np.percentile(t, [25, 50, 75])
+        return {"median_ms": float(med), "iqr_ms": [float(q1), float(q3)], "iqr_width_ms": float(q3 - q1),
+                "min_ms": float(min(t)), "max_ms": float(max(t)), "runs_ms": t}
+
+    te_all = np.load(f"{P}/test_data.npz")
+    x_flow = torch.tensor(te_all["X_flow"][:LAT_N], dtype=torch.float32)
+    x_ppi = torch.tensor(te_all["X_ppi"][:LAT_N], dtype=torch.float32)
+    x_rf = te_all["X_flow"][:LAT_N].astype(np.float32)          # same dtype as src/train_rf.py
+    manifest_sha = json.load(open("models/manifest.json"))["artifact_sha256_hashes"]
+    torch.set_num_threads(LAT_THREADS)
+    lat = {}
     with torch.no_grad():
-        out["inference_cpu_1k"] = {
-            "mlp_final_seed1": bench(lambda: net.eval()(x_flow)),
-            "cnn_PacketCNN1D": bench(lambda: cnn(x_ppi)),
-            "cnn_weights": cnn_weights,
-            "torch_threads": torch.get_num_threads(),
-            "note": "RF latency is measured in scripts/rf_train_eval.py on the re-fitted RF.",
-        }
+        ck = torch.load("models/mlp.pt", map_location="cpu")
+        mlp1 = umf.FlowMLPFinal(ck["config"]["in_features"], ck["config"]["num_classes"], ck["config"]["hidden_dims"])
+        mlp1.load_state_dict(ck["state_dict"]); mlp1.eval()
+        lat["mlp"] = {"model": "models/mlp.pt (MLP seed 1)", **bench(lambda: mlp1(x_flow))}
+        ck = torch.load("models/cnn.pt", map_location="cpu")
+        cnn = PacketCNN1D(ck["config"]["in_channels"], ck["config"]["num_classes"])
+        cnn.load_state_dict(ck["state_dict"]); cnn.eval()
+        lat["cnn"] = {"model": f"models/cnn.pt (tag {ck['config']['tag']})", **bench(lambda: cnn(x_ppi))}
+    if os.path.exists("models/rf.joblib"):
+        t0 = time.perf_counter()
+        rf = joblib.load("models/rf.joblib")
+        rf_load_s = time.perf_counter() - t0
+        rf.set_params(n_jobs=LAT_THREADS)
+        lat["rf"] = {"model": "models/rf.joblib", "load_time_s": rf_load_s,
+                     "sha256_matches_manifest": sha("models/rf.joblib") == manifest_sha.get("models/rf.joblib"),
+                     **bench(lambda: rf.predict(x_rf))}
+        del rf
+    else:
+        lat["rf"] = {"value": None, "reason": "models/rf.joblib missing (git-ignored; scripts/rf_train_eval.py writes it)"}
+    out["inference_cpu_1k"] = {
+        "protocol": {"device": "cpu", "flows_per_call": LAT_N, "first_test_flows": True, "warm_up_calls": 1,
+                     "timed_calls": LAT_RUNS, "threads": LAT_THREADS,
+                     "torch_num_threads": torch.get_num_threads(), "rf_n_jobs": LAT_THREADS,
+                     "timer": "time.perf_counter", "statistic": "median, IQR = 25th-75th percentile",
+                     "batch": "one call on all 1,000 flows (models in eval mode / torch.no_grad)"},
+        "hardware": {"cpu": subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"]).decode().strip()
+                     if _pf.system() == "Darwin" else _pf.processor(),
+                     "platform": _pf.platform()},
+        "versions": {"torch": torch.__version__, "scikit-learn": sklearn.__version__, "numpy": np.__version__},
+        **lat,
+    }
 
     # ---------------- 8. per-class CNN table + confused pairs (seed 1) with names ----------------
     c1 = np.load(f"{PRED}/cnn_seed1_preds.npz")
     yt, yp = c1["y_test_true"], c1["y_test_pred"]
     pr, rc, f1c, sup = precision_recall_fscore_support(yt, yp, labels=range(K), zero_division=0)
-    rows = [{"class_index": i, "app_code": label_map[str(i)]["app_code"], "service_name": name(i),
+    rows = [{"class_index": i, "service_name": name(i),
              "category_name": label_map[str(i)]["category_name"], "train_support": int(cnt["train"][i]),
              "test_support": int(sup[i]), "precision": round(float(pr[i]), 4), "recall": round(float(rc[i]), 4),
              "f1_score": round(float(f1c[i]), 4)} for i in range(K)]
     pd.DataFrame(rows).to_csv("results/per_class_cnn.csv", index=False)
 
-    t3 = pd.read_csv("results/tables/table3_per_class_f1.csv")
-    t3["Service_Name"] = [name(i) for i in t3["Class_Index"]]
-    t3.to_csv("results/tables/table3_per_class_f1.csv", index=False)
+    os.makedirs("results/tables", exist_ok=True)
+    if os.path.exists("results/tables/table3_per_class_f1.csv"):   # written by scripts/regenerate_outputs.py
+        t3 = pd.read_csv("results/tables/table3_per_class_f1.csv")
+        t3["Service_Name"] = [name(i) for i in t3["Class_Index"]]
+        t3.to_csv("results/tables/table3_per_class_f1.csv", index=False)
 
     cm = np.zeros((K, K), dtype=np.int64)
     np.add.at(cm, (yt, yp), 1)
@@ -204,7 +252,58 @@ def main(with_datazoo: bool):
     out["top5_confused_cnn_seed1"] = pairs
 
     # ---------------- 9. MLP sanity table ----------------
-    out["mlp_sanity_csv"] = pd.read_csv("results/mlp_sanity.csv").to_dict(orient="records")
+    out["mlp_sanity_csv"] = (pd.read_csv("results/mlp_sanity.csv").to_dict(orient="records")
+                             if os.path.exists("results/mlp_sanity.csv") else
+                             {"value": None, "reason": "results/mlp_sanity.csv not produced for this run "
+                                                       "(scripts/mlp_sanity_check.py not re-run)"})
+
+    # ---------------- 9b. per-day CNN evaluation (scripts/eval_cnn_per_day.py outputs) ----------------
+    pd_path, pdz_path = "results/cnn_per_day_test.json", f"{PRED}/cnn_per_day_preds.npz"
+    if os.path.exists(pd_path) and os.path.exists(pdz_path):
+        pj, pz = json.load(open(pd_path)), np.load(pdz_path)
+        days = sorted(pj["days"])
+        seeds = [int(s) for s in pj["seeds"]]
+        present = {dd: set(np.unique(pz[f"y_true_{dd}"]).tolist()) for dd in days}
+        common = sorted(set.intersection(*present.values()))
+        per_day = {}
+        for dd in days:
+            yt = pz[f"y_true_{dd}"]
+            preds = {s: pz[f"y_pred_{dd}_seed{s}"] for s in seeds}
+            per_day[dd] = {
+                "weekday": pj["days"][dd]["weekday"], "flows": int(len(yt)), "classes_present": len(present[dd]),
+                "macro_f1": ms([f1_score(yt, preds[s], average="macro") for s in seeds]),
+                "accuracy": ms([accuracy_score(yt, preds[s]) for s in seeds]),
+                "weighted_f1": ms([f1_score(yt, preds[s], average="weighted") for s in seeds]),
+                "macro_f1_common_classes": ms([f1_score(yt, preds[s], labels=common, average="macro") for s in seeds]),
+                "absent_classes_predicted_per_seed": [len(set(np.unique(preds[s]).tolist()) - present[dd]) for s in seeds],
+            }
+        out["cnn_per_day"] = {
+            "source": f"{pd_path}, {pdz_path} (recomputed from the label-only predictions)",
+            "n_classes_present_all_days": len(common),
+            "macro_f1_note": "macro_f1 = sklearn macro over labels in y_true or y_pred of that day (absent classes that "
+                             "are predicted count as F1 0); macro_f1_common_classes = macro over the classes present "
+                             "in y_true on all days. Per-day subsets are independent of the weekly 200k test subset; "
+                             "do not average them into a test number.",
+            "days": per_day,
+        }
+
+    # ---------------- 9c. label index order: this build vs artifacts/label_map.json ----------------
+    if os.path.exists("artifacts/label_map.json"):
+        art = json.load(open("artifacts/label_map.json"))
+        an = [art[str(i)]["service_name"] for i in range(len(art))]
+        bn = meta["class_names"]
+        out["label_order_vs_artifacts"] = {
+            "artifacts_label_map_classes": len(an), "same_class_set": set(an) == set(bn), "same_order": an == bn,
+            "indices_with_different_class": int(sum(a != b for a, b in zip(an, bn))),
+            "note": "artifacts/label_map.json must equal results/processed/label_map.json (same build)",
+        }
+
+    # ---------------- 9d. categories (label_map category_name) and zero-support classes per split ----------------
+    cats = pd.Series([label_map[str(i)]["category_name"] for i in range(K)]).fillna("(none)")
+    out["categories"] = {"n_categories": int(cats.nunique()),
+                         "classes_per_category": {k: int(v) for k, v in cats.value_counts().sort_index().items()},
+                         "source": f"{P}/label_map.json category_name (datazoo class_info.categories_mapping)"}
+    out["zero_support_classes"] = {s: [name(i) for i in np.where(cnt[s] == 0)[0]] for s in ["train", "val", "test"]}
 
     # ---------------- 10. environment ----------------
     def sysctl(k):
@@ -219,24 +318,38 @@ def main(with_datazoo: bool):
 
     # ---------------- 11. datazoo-side facts (full split sizes, filtered classes) ----------------
     if with_datazoo:
-        from build_label_map import get_datazoo_known_apps
-        apps, _, kac = get_datazoo_known_apps()
-        kept = {int(float(c)) for c in meta["categories"]}
-        removed = [i for i in range(len(apps)) if i not in kept]
-        tr_counts_by_class = np.array([kac["Train"].iloc[int(float(c))] for c in meta["categories"]])
+        from data import make_dataset
+        from preprocess import _full_train_app_counts     # flows per app on given dates, read from the datazoo DB
+        d = meta["data_config"]
+        ds = make_dataset()
+        assert list(ds.class_info.target_names[:K]) == meta["class_names"]
+        full = {"train": _full_train_app_counts(ds, d["train_dates"]),
+                "val": _full_train_app_counts(ds, d["val_dates"]),
+                "test": _full_train_app_counts(ds, meta["test_dates"])}
+        names = meta["class_names"]
+        thr = d["min_train_samples_per_app"]
+        with_val = {a: full["train"].get(a, 0) + full["val"].get(a, 0) for a in set(full["train"]) | set(full["val"])}
+        kept_if_val_counted = {a for a, c in with_val.items() if c >= thr}
+        ftr = np.array([full["train"].get(n, 0) for n in names])
+        zi = names.index("zotero")
         out["datazoo"] = {
-            "known_apps": len(apps),
-            "full_split_sizes": {k: int(v) for k, v in kac.sum().items()},
-            "full_train_frac_of_train_val": float(kac["Train"].sum() / (kac["Train"].sum() + kac["Validation"].sum())),
-            "removed_classes": [{"app_code": i, "service": apps[i], **{k: int(v) for k, v in kac.iloc[i].items()}}
-                                for i in removed],
-            "apps_with_full_train_count_below_500": [apps[i] for i in np.where(kac["Train"].values < 500)[0]],
-            "min_full_train_count_of_kept_classes": int(tr_counts_by_class.min()),
+            "apps_on_train_dates": len(full["train"]),
+            "known_classes_after_filter": K,
+            "filter_counted_on_dates": d["train_dates"],
+            "filter_counts_include_val_date": bool(set(d["val_dates"]) & set(d["train_dates"])),
+            "classes_changed_if_val_date_were_counted": sorted(kept_if_val_counted ^ set(names)),
+            "full_split_sizes_kept_classes": {s: int(sum(full[s].get(n, 0) for n in names)) for s in full},
+            "full_split_sizes_all_apps": {s: int(sum(full[s].values())) for s in full},
+            "full_train_frac_of_train_val": float(ftr.sum() / (ftr.sum() + sum(full["val"].get(n, 0) for n in names))),
+            "removed_classes": [{"service": a, **{s: int(full[s].get(a, 0)) for s in full}}
+                                for a in sorted(set(full["train"]) - set(names))],
+            "apps_with_full_train_count_below_500": sorted(a for a, c in full["train"].items() if c < thr),
+            "min_full_train_count_of_kept_classes": int(ftr.min()),
+            "min_full_train_count_class": names[int(ftr.argmin())],
             "subsample_ratio_train_by_class_min_median_max": [float(x) for x in np.percentile(
-                cnt["train"] / tr_counts_by_class, [0, 50, 100])],
-            "zotero_counts_full_vs_ours": {"full": {k: int(v) for k, v in kac.loc["zotero"].items()},
-                                            "ours": {s: int(cnt[s][[i for i in range(K) if name(i) == "zotero"][0]])
-                                                     for s in cnt}},
+                cnt["train"] / ftr, [0, 50, 100])],
+            "zotero_counts_full_vs_ours": {"full": {s: int(full[s].get("zotero", 0)) for s in full},
+                                            "ours": {s: int(cnt[s][zi]) for s in cnt}},
         }
 
     with open("results/verified_numbers.json", "w", encoding="utf-8") as f:

@@ -28,7 +28,6 @@ data/
 # --- large files (regenerate or download, see README "Large files")
 models/*.joblib
 results/runs/
-results/predictions/rf_preds.npz
 
 # --- own network traffic: never commit captures or anything derived from them (IPs, visited domains)
 *.pcap
@@ -39,3 +38,9 @@ demo/data/
 demo/tests/fixtures/
 demo/VALIDATION.md
 results/demo_ipt_rounding.json
+
+# --- archived random-split run (results/archive_random_val/): large files stay local; the processed npz are in
+#     commit 53e2bb7 (results/processed/*.npz)
+results/archive_random_val/processed/*.npz
+results/archive_random_val/models/rf.joblib
+results/archive_random_val/predictions/rf_preds.npz

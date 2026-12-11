@@ -1,0 +1,1100 @@
+{
+  "0": {
+    "service_name": "3dsecure",
+    "service_description": "3-D Secure (3 providers)",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "1": {
+    "service_name": "accuweather",
+    "service_description": "AccuWeather",
+    "provider": null,
+    "category_name": "Weather services"
+  },
+  "2": {
+    "service_name": "adobe-ads",
+    "service_description": "Adobe Ads",
+    "provider": "adobe",
+    "category_name": "Advertising"
+  },
+  "3": {
+    "service_name": "adobe-analytics",
+    "service_description": "Adobe Analytics",
+    "provider": "adobe",
+    "category_name": "Analytics & Telemetry"
+  },
+  "4": {
+    "service_name": "adobe-authentication",
+    "service_description": "Adobe Authentication Services",
+    "provider": "adobe",
+    "category_name": "Authentication services"
+  },
+  "5": {
+    "service_name": "adobe-cloud",
+    "service_description": "Adobe Document Cloud",
+    "provider": "adobe",
+    "category_name": "File sharing"
+  },
+  "6": {
+    "service_name": "adobe-notifications",
+    "service_description": "Adobe Notifications",
+    "provider": "adobe",
+    "category_name": "Notification services"
+  },
+  "7": {
+    "service_name": "adobe-updater",
+    "service_description": "Adobe Updater",
+    "provider": "adobe",
+    "category_name": "Software updates"
+  },
+  "8": {
+    "service_name": "airbank-ib",
+    "service_description": "Airbank IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "9": {
+    "service_name": "alza-bnr",
+    "service_description": "Alza Banners",
+    "provider": "alza",
+    "category_name": "Advertising"
+  },
+  "10": {
+    "service_name": "alza-cdn",
+    "service_description": "Alza CDN",
+    "provider": "alza",
+    "category_name": "Streaming media"
+  },
+  "11": {
+    "service_name": "alza-logapi",
+    "service_description": "Alza LogAPI",
+    "provider": "alza",
+    "category_name": "Analytics & Telemetry"
+  },
+  "12": {
+    "service_name": "alza-signalr",
+    "service_description": "Alza SignalR",
+    "provider": "alza",
+    "category_name": "Other services and APIs"
+  },
+  "13": {
+    "service_name": "alza-webapi",
+    "service_description": "Alza WebAPI",
+    "provider": "alza",
+    "category_name": "Other services and APIs"
+  },
+  "14": {
+    "service_name": "amazon-advertising",
+    "service_description": "Amazon Advertising",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "15": {
+    "service_name": "amazon-alexa",
+    "service_description": "Amazon Alexa",
+    "provider": null,
+    "category_name": "Virtual assistant"
+  },
+  "16": {
+    "service_name": "amazon-prime",
+    "service_description": "Amazon Prime Video",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "17": {
+    "service_name": "apple-icloud",
+    "service_description": "Apple iCloud",
+    "provider": "apple",
+    "category_name": "File sharing"
+  },
+  "18": {
+    "service_name": "apple-itunes",
+    "service_description": "Apple iTunes",
+    "provider": "apple",
+    "category_name": "Music"
+  },
+  "19": {
+    "service_name": "apple-location",
+    "service_description": "Apple Location Services",
+    "provider": "apple",
+    "category_name": "Other services and APIs"
+  },
+  "20": {
+    "service_name": "apple-ocsp",
+    "service_description": "Apple OCSP",
+    "provider": "apple",
+    "category_name": "Other services and APIs"
+  },
+  "21": {
+    "service_name": "apple-pancake",
+    "service_description": "Apple Pancake",
+    "provider": "apple",
+    "category_name": "Other services and APIs"
+  },
+  "22": {
+    "service_name": "apple-updates",
+    "service_description": "Apple Updates",
+    "provider": "apple",
+    "category_name": "Software updates"
+  },
+  "23": {
+    "service_name": "apple-weather",
+    "service_description": "Apple Weather",
+    "provider": "apple",
+    "category_name": "Weather services"
+  },
+  "24": {
+    "service_name": "appnexus",
+    "service_description": "AppNexus",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "25": {
+    "service_name": "aukro-backend",
+    "service_description": "Aukro Backend",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "26": {
+    "service_name": "autodesk",
+    "service_description": "Autodesk API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "27": {
+    "service_name": "avast",
+    "service_description": "Avast",
+    "provider": null,
+    "category_name": "Antivirus"
+  },
+  "28": {
+    "service_name": "bing",
+    "service_description": "Bing",
+    "provider": null,
+    "category_name": "Search"
+  },
+  "29": {
+    "service_name": "bitdefender-gravityzone",
+    "service_description": "Bitdefender GravityZone",
+    "provider": "bitdefender",
+    "category_name": "Antivirus"
+  },
+  "30": {
+    "service_name": "bitdefender-nimbus",
+    "service_description": "Bitdefender Nimbus",
+    "provider": "bitdefender",
+    "category_name": "Antivirus"
+  },
+  "31": {
+    "service_name": "booking-com",
+    "service_description": "Booking.com",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "32": {
+    "service_name": "cesnet-filesender",
+    "service_description": "CESNET Filesender",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "33": {
+    "service_name": "cesnet-gerrit",
+    "service_description": "CESNET Gerrit",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "34": {
+    "service_name": "cesnet-kalendar",
+    "service_description": "CESNET Kalendar",
+    "provider": null,
+    "category_name": "Mail"
+  },
+  "35": {
+    "service_name": "cesnet-login",
+    "service_description": "CESNET Login",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "36": {
+    "service_name": "cesnet-nerd",
+    "service_description": "CESNET Nerd",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "37": {
+    "service_name": "cesnet-perun",
+    "service_description": "CESNET Perun",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "38": {
+    "service_name": "chmi",
+    "service_description": "CHMI",
+    "provider": null,
+    "category_name": "Weather services"
+  },
+  "39": {
+    "service_name": "chrome-remotedesktop",
+    "service_description": "Chrome Remote Desktop API",
+    "provider": "google",
+    "category_name": "Remote desktop"
+  },
+  "40": {
+    "service_name": "csas-webchat",
+    "service_description": "CSAS Webchat",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "41": {
+    "service_name": "ctu-felmail",
+    "service_description": "CTU FEL Mail",
+    "provider": null,
+    "category_name": "Mail"
+  },
+  "42": {
+    "service_name": "ctu-idp2",
+    "service_description": "CTU IDP2",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "43": {
+    "service_name": "ctu-kos",
+    "service_description": "CTU KOS",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "44": {
+    "service_name": "ctu-matrix",
+    "service_description": "CTU Matrix Server",
+    "provider": null,
+    "category_name": "Instant messaging"
+  },
+  "45": {
+    "service_name": "datova-schranka",
+    "service_description": "Datova Schranka",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "46": {
+    "service_name": "discord",
+    "service_description": "Discord",
+    "provider": null,
+    "category_name": "Instant messaging"
+  },
+  "47": {
+    "service_name": "dns-doh",
+    "service_description": "DoH (5 providers)",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "48": {
+    "service_name": "docker-auth",
+    "service_description": "Docker Auth",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "49": {
+    "service_name": "docker-registry",
+    "service_description": "Docker Registry",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "50": {
+    "service_name": "dopravniinfo-api",
+    "service_description": "Dopravni Info API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "51": {
+    "service_name": "dropbox",
+    "service_description": "Dropbox",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "52": {
+    "service_name": "duckduckgo",
+    "service_description": "DuckDuckGo",
+    "provider": null,
+    "category_name": "Search"
+  },
+  "53": {
+    "service_name": "ea-games",
+    "service_description": "EA Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "54": {
+    "service_name": "edge-ntp",
+    "service_description": "MS Edge New Tab Page",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "55": {
+    "service_name": "ekasa",
+    "service_description": "eKasa SK",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "56": {
+    "service_name": "eset-edf",
+    "service_description": "ESET Data Framework (Anti-Theft, ESET License Administrator, Parental control, Web control)",
+    "provider": "eset",
+    "category_name": "Antivirus"
+  },
+  "57": {
+    "service_name": "eset-edtd",
+    "service_description": "ESET Dynamic Threat Defense",
+    "provider": "eset",
+    "category_name": "Antivirus"
+  },
+  "58": {
+    "service_name": "eset-epns",
+    "service_description": "ESET Push Notification Service",
+    "provider": "eset",
+    "category_name": "Notification services"
+  },
+  "59": {
+    "service_name": "eset-esa",
+    "service_description": "ESET Secure Authentication Provisioning Server (two-factor authentication)",
+    "provider": "eset",
+    "category_name": "Authentication services"
+  },
+  "60": {
+    "service_name": "eset-ts",
+    "service_description": "ESET Submit suspicious files and anonymous statistical information",
+    "provider": "eset",
+    "category_name": "Antivirus"
+  },
+  "61": {
+    "service_name": "facebook-graph",
+    "service_description": "Facebook Graph API",
+    "provider": "facebook",
+    "category_name": "Other services and APIs"
+  },
+  "62": {
+    "service_name": "facebook-media",
+    "service_description": "Facebook Media",
+    "provider": "facebook",
+    "category_name": "Streaming media"
+  },
+  "63": {
+    "service_name": "facebook-messenger",
+    "service_description": "Facebook Messenger",
+    "provider": "facebook",
+    "category_name": "Instant messaging"
+  },
+  "64": {
+    "service_name": "facebook-web",
+    "service_description": "Facebook Web",
+    "provider": "facebook",
+    "category_name": "Social"
+  },
+  "65": {
+    "service_name": "fio-ib",
+    "service_description": "Fio IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "66": {
+    "service_name": "firefox-accounts",
+    "service_description": "Firefox Accounts",
+    "provider": "mozilla",
+    "category_name": "Other services and APIs"
+  },
+  "67": {
+    "service_name": "firefox-settings",
+    "service_description": "Firefox Remote Settings",
+    "provider": "mozilla",
+    "category_name": "Analytics & Telemetry"
+  },
+  "68": {
+    "service_name": "font-awesome",
+    "service_description": "Font Awesome",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "69": {
+    "service_name": "gfe-events",
+    "service_description": "Nvidia GFE Events",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "70": {
+    "service_name": "gfe-services",
+    "service_description": "Nvidia GFE Services",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "71": {
+    "service_name": "github",
+    "service_description": "Github",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "72": {
+    "service_name": "gitlab",
+    "service_description": "Gitlab (3 providers)",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "73": {
+    "service_name": "gmail",
+    "service_description": "Gmail",
+    "provider": "google",
+    "category_name": "Mail"
+  },
+  "74": {
+    "service_name": "google-ads",
+    "service_description": "Google Analytics & Ads",
+    "provider": "google",
+    "category_name": "Advertising"
+  },
+  "75": {
+    "service_name": "google-authentication",
+    "service_description": "Google Authentication",
+    "provider": "google",
+    "category_name": "Authentication services"
+  },
+  "76": {
+    "service_name": "google-connectivity",
+    "service_description": "Google Connectivity Check",
+    "provider": "google",
+    "category_name": "Analytics & Telemetry"
+  },
+  "77": {
+    "service_name": "google-drive",
+    "service_description": "Google Drive",
+    "provider": "google",
+    "category_name": "File sharing"
+  },
+  "78": {
+    "service_name": "google-fonts",
+    "service_description": "Google Fonts",
+    "provider": "google",
+    "category_name": "Streaming media"
+  },
+  "79": {
+    "service_name": "google-hangouts",
+    "service_description": "Google Hangouts/Meets",
+    "provider": "google",
+    "category_name": "Videoconferencing"
+  },
+  "80": {
+    "service_name": "google-play",
+    "service_description": "Google Play",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "81": {
+    "service_name": "google-safebrowsing",
+    "service_description": "Google Safe Browsing API",
+    "provider": "google",
+    "category_name": "Antivirus"
+  },
+  "82": {
+    "service_name": "google-services",
+    "service_description": "Google Backend Services",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "83": {
+    "service_name": "google-translate",
+    "service_description": "Google Translate",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "84": {
+    "service_name": "google-userlocation",
+    "service_description": "Google User Location API",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "85": {
+    "service_name": "google-www",
+    "service_description": "Google Search & Maps",
+    "provider": "google",
+    "category_name": "Search"
+  },
+  "86": {
+    "service_name": "grammarly",
+    "service_description": "Grammarly",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "87": {
+    "service_name": "hicloud-connectivity",
+    "service_description": "Huawei Cloud Connectivity Check",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "88": {
+    "service_name": "hicloud-logservice",
+    "service_description": "Huawei Cloud Logservice",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "89": {
+    "service_name": "instagram",
+    "service_description": "Instagram",
+    "provider": "facebook",
+    "category_name": "Social"
+  },
+  "90": {
+    "service_name": "kaspersky",
+    "service_description": "Kaspersky",
+    "provider": null,
+    "category_name": "Antivirus"
+  },
+  "91": {
+    "service_name": "katastr-nahlizeni",
+    "service_description": "Katastr Nahlizeni",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "92": {
+    "service_name": "kb-ib",
+    "service_description": "KB IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "93": {
+    "service_name": "king-games",
+    "service_description": "King Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "94": {
+    "service_name": "loggly",
+    "service_description": "Loggly",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "95": {
+    "service_name": "malwarebytes-telemetry",
+    "service_description": "Malwarebytes Telemetry",
+    "provider": null,
+    "category_name": "Antivirus"
+  },
+  "96": {
+    "service_name": "mapscz",
+    "service_description": "Mapy.cz",
+    "provider": "seznam",
+    "category_name": "Other services and APIs"
+  },
+  "97": {
+    "service_name": "mcafee-ccs",
+    "service_description": "McAfee CCS (Canadian Common Criteria Evaluation and Certification Scheme)",
+    "provider": "mcafee",
+    "category_name": "Antivirus"
+  },
+  "98": {
+    "service_name": "mcafee-gti",
+    "service_description": "McAfee Global Threat Intelligence",
+    "provider": "mcafee",
+    "category_name": "Antivirus"
+  },
+  "99": {
+    "service_name": "mcafee-realprotect",
+    "service_description": "McAfee Real Protect cloud-based scanning",
+    "provider": "mcafee",
+    "category_name": "Antivirus"
+  },
+  "100": {
+    "service_name": "microsoft-authentication",
+    "service_description": "MS Authentication",
+    "provider": "microsoft",
+    "category_name": "Authentication services"
+  },
+  "101": {
+    "service_name": "microsoft-defender",
+    "service_description": "MS Windows Defender",
+    "provider": "microsoft",
+    "category_name": "Antivirus"
+  },
+  "102": {
+    "service_name": "microsoft-diagnostic",
+    "service_description": "MS Diagnostic Data",
+    "provider": "microsoft",
+    "category_name": "Analytics & Telemetry"
+  },
+  "103": {
+    "service_name": "microsoft-notes",
+    "service_description": "MS Notes Insights",
+    "provider": "microsoft",
+    "category_name": "Analytics & Telemetry"
+  },
+  "104": {
+    "service_name": "microsoft-onedrive",
+    "service_description": "MS OneDrive",
+    "provider": "microsoft",
+    "category_name": "File sharing"
+  },
+  "105": {
+    "service_name": "microsoft-push",
+    "service_description": "MS Windows Push Notification Services",
+    "provider": "microsoft",
+    "category_name": "Notification services"
+  },
+  "106": {
+    "service_name": "microsoft-settings",
+    "service_description": "MS Windows Settings API",
+    "provider": "microsoft",
+    "category_name": "Analytics & Telemetry"
+  },
+  "107": {
+    "service_name": "microsoft-update",
+    "service_description": "MS Windows Update",
+    "provider": "microsoft",
+    "category_name": "Software updates"
+  },
+  "108": {
+    "service_name": "microsoft-weather",
+    "service_description": "MS Weather",
+    "provider": "microsoft",
+    "category_name": "Weather services"
+  },
+  "109": {
+    "service_name": "mlp-search",
+    "service_description": "MLP Search",
+    "provider": null,
+    "category_name": "Search"
+  },
+  "110": {
+    "service_name": "moneta-ib",
+    "service_description": "Moneta IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "111": {
+    "service_name": "moodle",
+    "service_description": "Moodle (CTU, CZU, VUTBR)",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "112": {
+    "service_name": "mozilla-location",
+    "service_description": "Mozilla Location Service",
+    "provider": "mozilla",
+    "category_name": "Other services and APIs"
+  },
+  "113": {
+    "service_name": "mozilla-push",
+    "service_description": "Mozilla Push Service",
+    "provider": "mozilla",
+    "category_name": "Notification services"
+  },
+  "114": {
+    "service_name": "mozilla-telemetry",
+    "service_description": "Mozilla Telemetry",
+    "provider": "mozilla",
+    "category_name": "Analytics & Telemetry"
+  },
+  "115": {
+    "service_name": "mozilla-token",
+    "service_description": "Mozilla Token Service",
+    "provider": "mozilla",
+    "category_name": "Other services and APIs"
+  },
+  "116": {
+    "service_name": "ndk",
+    "service_description": "National Digital Library",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "117": {
+    "service_name": "netflix",
+    "service_description": "Netflix",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "118": {
+    "service_name": "npm-registry",
+    "service_description": "NPM Registry",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "119": {
+    "service_name": "o2tv",
+    "service_description": "O2 TV",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "120": {
+    "service_name": "obalkyknih",
+    "service_description": "Obalky Knih",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "121": {
+    "service_name": "office-365",
+    "service_description": "MS Office 365",
+    "provider": "microsoft",
+    "category_name": "File sharing"
+  },
+  "122": {
+    "service_name": "opera-autoupdate",
+    "service_description": "Opera Autoupdate",
+    "provider": "opera",
+    "category_name": "Software updates"
+  },
+  "123": {
+    "service_name": "opera-notifications",
+    "service_description": "Opera Browser Notifications",
+    "provider": "opera",
+    "category_name": "Notification services"
+  },
+  "124": {
+    "service_name": "opera-oauth2",
+    "service_description": "Opera OAuth2",
+    "provider": "opera",
+    "category_name": "Authentication services"
+  },
+  "125": {
+    "service_name": "opera-sitecheck",
+    "service_description": "Opera Sitecheck",
+    "provider": "opera",
+    "category_name": "Antivirus"
+  },
+  "126": {
+    "service_name": "opera-speeddial",
+    "service_description": "Opera Speed Dial",
+    "provider": "opera",
+    "category_name": "Other services and APIs"
+  },
+  "127": {
+    "service_name": "opera-weather",
+    "service_description": "Opera Weather",
+    "provider": "opera",
+    "category_name": "Weather services"
+  },
+  "128": {
+    "service_name": "outlook",
+    "service_description": "MS Outlook",
+    "provider": "microsoft",
+    "category_name": "Mail"
+  },
+  "129": {
+    "service_name": "owncloud",
+    "service_description": "ownCloud (CESNET, MUNI)",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "130": {
+    "service_name": "pubmatic",
+    "service_description": "Pubmatic",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "131": {
+    "service_name": "r2d2",
+    "service_description": "R2D2",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "132": {
+    "service_name": "rb-ib",
+    "service_description": "RB IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "133": {
+    "service_name": "riot-games",
+    "service_description": "Riot Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "134": {
+    "service_name": "rozhlas-api",
+    "service_description": "Rozhlas API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "135": {
+    "service_name": "rubiconproject",
+    "service_description": "Rubicon Project",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "136": {
+    "service_name": "salesforce",
+    "service_description": "Salesforce",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "137": {
+    "service_name": "seznam-authentication",
+    "service_description": "Seznam Login",
+    "provider": "seznam",
+    "category_name": "Authentication services"
+  },
+  "138": {
+    "service_name": "seznam-email",
+    "service_description": "Seznam Email",
+    "provider": "seznam",
+    "category_name": "Mail"
+  },
+  "139": {
+    "service_name": "seznam-media",
+    "service_description": "Seznam Media",
+    "provider": "seznam",
+    "category_name": "Streaming media"
+  },
+  "140": {
+    "service_name": "seznam-notifications",
+    "service_description": "Seznam Push Notifications",
+    "provider": "seznam",
+    "category_name": "Notification services"
+  },
+  "141": {
+    "service_name": "seznam-search",
+    "service_description": "Seznam Search",
+    "provider": "seznam",
+    "category_name": "Search"
+  },
+  "142": {
+    "service_name": "seznam-ssp",
+    "service_description": "Seznam SSP",
+    "provider": "seznam",
+    "category_name": "Advertising"
+  },
+  "143": {
+    "service_name": "signageos",
+    "service_description": "Signageos",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "144": {
+    "service_name": "skype",
+    "service_description": "Skype",
+    "provider": "skype",
+    "category_name": "Videoconferencing"
+  },
+  "145": {
+    "service_name": "slack",
+    "service_description": "Slack",
+    "provider": null,
+    "category_name": "Instant messaging"
+  },
+  "146": {
+    "service_name": "snapchat",
+    "service_description": "Snapchat",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "147": {
+    "service_name": "soundcloud",
+    "service_description": "SoundCloud",
+    "provider": null,
+    "category_name": "Music"
+  },
+  "148": {
+    "service_name": "spotify",
+    "service_description": "Spotify",
+    "provider": null,
+    "category_name": "Music"
+  },
+  "149": {
+    "service_name": "steam",
+    "service_description": "Steam",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "150": {
+    "service_name": "sukl-api",
+    "service_description": "SUKL API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "151": {
+    "service_name": "sukl-auth",
+    "service_description": "SUKL Auth",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "152": {
+    "service_name": "sukl-erecept",
+    "service_description": "SUKL eRecept",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "153": {
+    "service_name": "super-media",
+    "service_description": "Super.cz Media",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "154": {
+    "service_name": "teams",
+    "service_description": "MS Teams",
+    "provider": "skype",
+    "category_name": "Videoconferencing"
+  },
+  "155": {
+    "service_name": "teamviewer-client",
+    "service_description": "TeamViewer Client",
+    "provider": null,
+    "category_name": "Remote desktop"
+  },
+  "156": {
+    "service_name": "the-weather-channel",
+    "service_description": "The Weather Channel",
+    "provider": null,
+    "category_name": "Weather services"
+  },
+  "157": {
+    "service_name": "thunderbird-telemetry",
+    "service_description": "Thunderbird Telemetry",
+    "provider": "mozilla",
+    "category_name": "Analytics & Telemetry"
+  },
+  "158": {
+    "service_name": "tiktok",
+    "service_description": "TikTok",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "159": {
+    "service_name": "tinder",
+    "service_description": "Tinder",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "160": {
+    "service_name": "twitch",
+    "service_description": "Twitch",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "161": {
+    "service_name": "twitter",
+    "service_description": "Twitter",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "162": {
+    "service_name": "ulozto",
+    "service_description": "Ulozto",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "163": {
+    "service_name": "unity-games",
+    "service_description": "Unity Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "164": {
+    "service_name": "unpkg",
+    "service_description": "Unpkg",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "165": {
+    "service_name": "uschovna",
+    "service_description": "Uschovna",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "166": {
+    "service_name": "uzis-api",
+    "service_description": "UZIS API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "167": {
+    "service_name": "uzis-ocko",
+    "service_description": "UZIS OCKO",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "168": {
+    "service_name": "uzis-plf",
+    "service_description": "UZIS PLF",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "169": {
+    "service_name": "vimeo",
+    "service_description": "Vimeo",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "170": {
+    "service_name": "visualstudio-insights",
+    "service_description": "Visual Studio Application Insights",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "171": {
+    "service_name": "vmware-vcsa",
+    "service_description": "VMware VCSA",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "172": {
+    "service_name": "vsb-sso",
+    "service_description": "SSO VSB",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "173": {
+    "service_name": "vscode-update",
+    "service_description": "VS Code Update",
+    "provider": null,
+    "category_name": "Software updates"
+  },
+  "174": {
+    "service_name": "vse-insis",
+    "service_description": "INSIS VSE",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "175": {
+    "service_name": "vzp-api",
+    "service_description": "VZP B2B API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "176": {
+    "service_name": "webex",
+    "service_description": "Webex",
+    "provider": null,
+    "category_name": "Videoconferencing"
+  },
+  "177": {
+    "service_name": "whatsapp",
+    "service_description": "WhatsApp",
+    "provider": "facebook",
+    "category_name": "Instant messaging"
+  },
+  "178": {
+    "service_name": "xbox-live",
+    "service_description": "Xbox Live",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "179": {
+    "service_name": "yahoo-mail",
+    "service_description": "Yahoo Mail",
+    "provider": null,
+    "category_name": "Mail"
+  },
+  "180": {
+    "service_name": "youtube",
+    "service_description": "Youtube",
+    "provider": "google",
+    "category_name": "Streaming media"
+  },
+  "181": {
+    "service_name": "zoom",
+    "service_description": "Zoom",
+    "provider": null,
+    "category_name": "Videoconferencing"
+  },
+  "182": {
+    "service_name": "zotero",
+    "service_description": "Zotero",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  }
+}

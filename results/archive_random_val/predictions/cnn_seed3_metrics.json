@@ -1,0 +1,11 @@
+{
+  "model_name": "CNN",
+  "seed": 3,
+  "num_params": 115383,
+  "train_time_sec": 28805.69771695137,
+  "inference_time_1k_sec": 0.0367588996887207,
+  "val_macro_f1": 0.8748456656248015,
+  "test_macro_f1": 0.8457691193678166,
+  "test_accuracy": 0.888405,
+  "test_weighted_f1": 0.8895329703323422
+}

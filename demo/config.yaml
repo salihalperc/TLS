@@ -1,18 +1,21 @@
 # Demo configuration (docs/demo_design.md). Only the keys used so far (M1-M3) are listed.
 flows:
   n_packets: 30            # payload packets per flow for the CNN; must equal artifacts/ppi_config.json seq_len
-  idle_timeout_s: 285      # just above the largest in-PPI gap in train/val/test (284,793 ms, train;
-                           # results/demo_ppi_facts.json). The design's 30 s would split 1,960 train / 978 test flows.
+  idle_timeout_s: 300      # = ceil(results/demo_ppi_facts.json -> max_ipt_ms_all_splits = 299,906 ms, train) s:
+                           # no stored train/val/test flow has an in-PPI gap this long (end rule: gap > idle).
+                           # The design's 30 s would split flows (demo_ppi_facts.json -> *.flows_with_gap_gt_30000ms).
   quiet_trigger_s: 5       # <30-payload-packet flow quiet this long -> provisional CNN prediction (flow stays open)
   ipt_rounding: floor      # floor | round | floor_timestamps. Stored IPTs are whole ms; WHICH rule the exporter used
                            # is unverified: ipfixprobe PSTATS keeps us timestamps; the ms conversion happened in CESNET's
                            # dataset build, which is not published. Provisional; decided on own traffic in M3 (VALIDATION.md).
-  active_timeout_s: 300    # export limit reported by the CESNET paper
+  active_timeout_s: 319    # = ceil(results/demo_ppi_facts.json -> max_ppi_span_ms_all_splits = 318,282 ms, val) s:
+                           # no stored flow's first-to-last payload span reaches it (end rule: duration >= active).
+                           # 300 s would split stored flows (demo_ppi_facts.json -> *.flows_with_ppi_span_gt_300000ms).
   max_flows: 2000          # evict the oldest idle flow when full
   min_packets: 3           # inclusion rule: at least 3 packets (both directions)
 
 dataset:
-  fixture: results/fixtures/parity_500.npz   # raw datazoo inputs of 500 matched W-2021-41 test flows
+  fixture: results/fixtures/parity_500.npz   # raw datazoo inputs of 500 seeded-random W-2021-41 test flows
   labels_from: results/processed/test_data.npz
   replay:
     kind: stored_test      # stored_test (200,000 test flows, seeded random order) | fixture (500 flows)

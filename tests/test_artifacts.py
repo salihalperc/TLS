@@ -112,6 +112,7 @@ def test_mlp_reload_matches_saved_predictions():
     umf = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(umf)
     cfg = ckpt["config"]
+    _need(f"{PRED}/mlp_seed{cfg['seed']}_preds.npz")
     net = umf.FlowMLPFinal(cfg["in_features"], cfg["num_classes"], cfg["hidden_dims"])
     net.load_state_dict(ckpt["state_dict"])
     net.eval()

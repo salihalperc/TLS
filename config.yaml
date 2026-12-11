@@ -1,16 +1,25 @@
-# Data settings
+# Data settings (cesnet-datazoo 0.2.0, src/data.py). Chronological split, fully reproducible from this file:
+#   train = W-2021-40 Mon-Sat, validation = Sun 2021-10-10 (val_approach VALIDATION_DATES), test = W-2021-41.
+#   Each split is a seeded uniform random subset of its dates (datazoo shuffles with random_state, keeps the first N).
+#   Apps with < min_train_samples_per_app flows on ALL train dates (before subsampling) are removed from every split.
 data:
   dataset_dir: "data/CESNET-TLS22"
   size: "XS"
-  train_period_name: "W-2021-40"
-  test_period_name: "W-2021-41"
   apps_selection: "ALL_KNOWN"
-  subsample_train_max: 500000
-  subsample_val_test_max: 200000
+  train_period_name: "W-2021-40-Mon-Sat"      # custom period name for train_dates (datazoo requires one)
+  train_dates: ["20211004", "20211005", "20211006", "20211007", "20211008", "20211009"]
+  val_period_name: "W-2021-40-Sun"
+  val_dates: ["20211010"]
+  test_period_name: "W-2021-41"               # predefined datazoo period, 20211011-20211017
+  train_size: 500000
+  val_known_size: 200000
+  test_known_size: 200000
+  min_train_samples_per_app: 500
+  random_state: 420                           # datazoo default, written explicitly
+  per_day_test_size: 200000                   # scripts/eval_cnn_per_day.py: seeded subset per W-2021-41 day
 
-# Preprocessing settings
+# Preprocessing settings (src/preprocess.py)
 preprocessing:
-  min_samples_per_class: 500
   ppi_max_len: 30
   processed_dir: "results/processed"
 
@@ -20,8 +29,8 @@ seeds: [1, 2, 3]
 
 # Model & training settings (used in later milestones)
 rf:
-  n_estimators: 100            # 300 yerine 100 ağaç (RAM kullanımını 1/3'e düşürür)
-  max_depth_grid: [20, 30]     # Sınırsız (None) derinlik RAM'i patlatır, sınır koyuyoruz
+  n_estimators: 100            # 100 trees instead of 300 (cuts RAM use to 1/3)
+  max_depth_grid: [20, 30]     # unlimited depth (None) exhausts RAM, so depth is capped
   min_samples_leaf_grid: [1, 5]
 
 nn:

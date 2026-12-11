@@ -1,7 +1,12 @@
 {
-  "val_macro_f1": 0.45977753251183867,
-  "test_macro_f1": 0.44194471314800327,
-  "test_accuracy": 0.518585,
-  "test_weighted_f1": 0.5381026954128844,
-  "train_time_sec": 12.5
+  "val_macro_f1": 0.46810172388956717,
+  "test_macro_f1": 0.44214083067010834,
+  "test_accuracy": 0.518835,
+  "test_weighted_f1": 0.533476417787072,
+  "train_time_sec": 310.5224702079995,
+  "max_epochs": 50,
+  "patience_es": 5,
+  "epochs_run": 29,
+  "best_val_epoch": 24,
+  "device": "mps"
 }

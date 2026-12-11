@@ -1,0 +1,6 @@
+true_service,pred_service,count_seed1,true_test_support,share_of_true_class_pct,count_seed2,count_seed3,true_provider,pred_provider,true_category,pred_category
+instagram,facebook-media,319,2901,11.0,312,269,facebook,facebook,Social,Streaming media
+google-ads,google-fonts,270,5604,4.8,243,264,google,google,Advertising,Streaming media
+office-365,outlook,264,7112,3.7,282,266,microsoft,microsoft,File sharing,Mail
+google-ads,google-www,231,5604,4.1,217,219,google,google,Advertising,Search
+google-ads,google-authentication,202,5604,3.6,180,204,google,google,Advertising,Authentication services

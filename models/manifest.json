@@ -4,45 +4,45 @@
   "cesnet_datazoo_version": "0.2.0",
   "metrics": {
     "random_forest": {
-      "test_macro_f1": 0.6907518545361448,
-      "test_accuracy": 0.74722,
+      "test_macro_f1": 0.690854955951366,
+      "test_accuracy": 0.74674,
       "n_runs": 1,
-      "saved_model": "models/rf.joblib (deterministic re-fit; 99.54 % test agreement with the original run)"
+      "saved_model": "models/rf.joblib (re-fit by scripts/rf_train_eval.py; reproduces 1.0000 of src/train_rf.py test predictions)"
     },
     "mlp": {
       "test_macro_f1": {
-        "mean": 0.4412219643793766,
-        "std_ddof1": 0.001799225729701149,
+        "mean": 0.4470461884250655,
+        "std_ddof1": 0.0035205978308634703,
         "n_seeds": 5
       },
       "test_accuracy": {
-        "mean": 0.519377,
-        "std_ddof1": 0.002224394861529756,
+        "mean": 0.523568,
+        "std_ddof1": 0.003195865688667126,
         "n_seeds": 5
       },
       "saved_model": "models/mlp.pt (seed 1)"
     },
     "1d_cnn": {
       "test_macro_f1": {
-        "mean": 0.8485390747013558,
-        "std_ddof1": 0.0027603107130106485,
+        "mean": 0.8564736431044923,
+        "std_ddof1": 0.004984292273260084,
         "n_seeds": 3
       },
       "test_accuracy": {
-        "mean": 0.8900333333333333,
-        "std_ddof1": 0.0014102334322137436,
+        "mean": 0.8915433333333334,
+        "std_ddof1": 0.002479724447057243,
         "n_seeds": 3
       },
-      "saved_model": "models/cnn.pt (seed 1 retrain, see results/predictions/cnn_seed1_retrain_metrics.json)"
+      "saved_model": "models/cnn.pt (copy of models/cnn_seed1.pt, tag cnn_seed1; seed 1 fixed in advance as the demo model)"
     }
   },
   "artifact_sha256_hashes": {
-    "scaler.joblib": "3629d81ba823b585f6ee223088471e0e51eece5491e6f7c43f9b89e4ae6c408e",
+    "scaler.joblib": "1608b0b6f686b1cf26d7626990f2ada8246fdc2c55559be768ede1351956eb9c",
     "feature_order.json": "f8593a2c2575991c83186533c71115f09a628bdd9b95ff311b48ed3dfeec7da9",
     "ppi_config.json": "d00a8b1f57b7cbad249ee33d4c24961589142e14a452f34d0ef80934cd2588e4",
-    "label_map.json": "0a6b62336e79cbdbb4bc4fc1072d38f10a736bad2a6c495f5b6a989c2f19d3a8",
-    "models/cnn.pt": "0b36f2289a98ed7b8407cdb477a7f57a1fa11df7581a99ce06cc4f0b03e4420c",
-    "models/mlp.pt": "9c68d66520d8ebd9c3b1044ca4758d260bb4bff4036b3cc9684bdbcab7ab0212",
-    "models/rf.joblib": "3764d3e6926f002ed63459b28af6eb0eb9da20e83236b59e07f8f4651b2ed573"
+    "label_map.json": "02080f8ff543a570af73601b32554ba795495a9478e12d9b8e672dcd1ec5b432",
+    "models/cnn.pt": "65466101b05c77aaf06db39411dbaa3f329aaae410f83aae00a5d39401b1f348",
+    "models/mlp.pt": "d4f765d02c66cca4bd4fc5bbe9e055dffe12d897ac5a8ca676846dddbf223ae8",
+    "models/rf.joblib": "35616d24472f6075c94086eff299b3d286b00fd22bff52e9fb18a9c624d54d8b"
   }
 }

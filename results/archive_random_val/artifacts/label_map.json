@@ -1,0 +1,1283 @@
+{
+  "0": {
+    "app_code": 0,
+    "service_name": "3dsecure",
+    "service_description": "3-D Secure (3 providers)",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "1": {
+    "app_code": 1,
+    "service_name": "accuweather",
+    "service_description": "AccuWeather",
+    "provider": null,
+    "category_name": "Weather services"
+  },
+  "2": {
+    "app_code": 10,
+    "service_name": "alza-cdn",
+    "service_description": "Alza CDN",
+    "provider": "alza",
+    "category_name": "Streaming media"
+  },
+  "3": {
+    "app_code": 100,
+    "service_name": "mcafee-ccs",
+    "service_description": "McAfee CCS (Canadian Common Criteria Evaluation and Certification Scheme)",
+    "provider": "mcafee",
+    "category_name": "Antivirus"
+  },
+  "4": {
+    "app_code": 101,
+    "service_name": "mcafee-gti",
+    "service_description": "McAfee Global Threat Intelligence",
+    "provider": "mcafee",
+    "category_name": "Antivirus"
+  },
+  "5": {
+    "app_code": 102,
+    "service_name": "mcafee-realprotect",
+    "service_description": "McAfee Real Protect cloud-based scanning",
+    "provider": "mcafee",
+    "category_name": "Antivirus"
+  },
+  "6": {
+    "app_code": 103,
+    "service_name": "microsoft-authentication",
+    "service_description": "MS Authentication",
+    "provider": "microsoft",
+    "category_name": "Authentication services"
+  },
+  "7": {
+    "app_code": 104,
+    "service_name": "microsoft-defender",
+    "service_description": "MS Windows Defender",
+    "provider": "microsoft",
+    "category_name": "Antivirus"
+  },
+  "8": {
+    "app_code": 105,
+    "service_name": "microsoft-diagnostic",
+    "service_description": "MS Diagnostic Data",
+    "provider": "microsoft",
+    "category_name": "Analytics & Telemetry"
+  },
+  "9": {
+    "app_code": 106,
+    "service_name": "microsoft-notes",
+    "service_description": "MS Notes Insights",
+    "provider": "microsoft",
+    "category_name": "Analytics & Telemetry"
+  },
+  "10": {
+    "app_code": 107,
+    "service_name": "microsoft-onedrive",
+    "service_description": "MS OneDrive",
+    "provider": "microsoft",
+    "category_name": "File sharing"
+  },
+  "11": {
+    "app_code": 108,
+    "service_name": "microsoft-push",
+    "service_description": "MS Windows Push Notification Services",
+    "provider": "microsoft",
+    "category_name": "Notification services"
+  },
+  "12": {
+    "app_code": 109,
+    "service_name": "microsoft-settings",
+    "service_description": "MS Windows Settings API",
+    "provider": "microsoft",
+    "category_name": "Analytics & Telemetry"
+  },
+  "13": {
+    "app_code": 11,
+    "service_name": "alza-logapi",
+    "service_description": "Alza LogAPI",
+    "provider": "alza",
+    "category_name": "Analytics & Telemetry"
+  },
+  "14": {
+    "app_code": 110,
+    "service_name": "microsoft-update",
+    "service_description": "MS Windows Update",
+    "provider": "microsoft",
+    "category_name": "Software updates"
+  },
+  "15": {
+    "app_code": 111,
+    "service_name": "microsoft-weather",
+    "service_description": "MS Weather",
+    "provider": "microsoft",
+    "category_name": "Weather services"
+  },
+  "16": {
+    "app_code": 112,
+    "service_name": "mlp-search",
+    "service_description": "MLP Search",
+    "provider": null,
+    "category_name": "Search"
+  },
+  "17": {
+    "app_code": 113,
+    "service_name": "moneta-ib",
+    "service_description": "Moneta IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "18": {
+    "app_code": 114,
+    "service_name": "moodle",
+    "service_description": "Moodle (CTU, CZU, VUTBR)",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "19": {
+    "app_code": 115,
+    "service_name": "mozilla-location",
+    "service_description": "Mozilla Location Service",
+    "provider": "mozilla",
+    "category_name": "Other services and APIs"
+  },
+  "20": {
+    "app_code": 116,
+    "service_name": "mozilla-push",
+    "service_description": "Mozilla Push Service",
+    "provider": "mozilla",
+    "category_name": "Notification services"
+  },
+  "21": {
+    "app_code": 117,
+    "service_name": "mozilla-telemetry",
+    "service_description": "Mozilla Telemetry",
+    "provider": "mozilla",
+    "category_name": "Analytics & Telemetry"
+  },
+  "22": {
+    "app_code": 118,
+    "service_name": "mozilla-token",
+    "service_description": "Mozilla Token Service",
+    "provider": "mozilla",
+    "category_name": "Other services and APIs"
+  },
+  "23": {
+    "app_code": 119,
+    "service_name": "ndk",
+    "service_description": "National Digital Library",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "24": {
+    "app_code": 12,
+    "service_name": "alza-signalr",
+    "service_description": "Alza SignalR",
+    "provider": "alza",
+    "category_name": "Other services and APIs"
+  },
+  "25": {
+    "app_code": 120,
+    "service_name": "netflix",
+    "service_description": "Netflix",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "26": {
+    "app_code": 121,
+    "service_name": "npm-registry",
+    "service_description": "NPM Registry",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "27": {
+    "app_code": 122,
+    "service_name": "o2tv",
+    "service_description": "O2 TV",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "28": {
+    "app_code": 123,
+    "service_name": "obalkyknih",
+    "service_description": "Obalky Knih",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "29": {
+    "app_code": 124,
+    "service_name": "office-365",
+    "service_description": "MS Office 365",
+    "provider": "microsoft",
+    "category_name": "File sharing"
+  },
+  "30": {
+    "app_code": 125,
+    "service_name": "opera-autoupdate",
+    "service_description": "Opera Autoupdate",
+    "provider": "opera",
+    "category_name": "Software updates"
+  },
+  "31": {
+    "app_code": 126,
+    "service_name": "opera-notifications",
+    "service_description": "Opera Browser Notifications",
+    "provider": "opera",
+    "category_name": "Notification services"
+  },
+  "32": {
+    "app_code": 127,
+    "service_name": "opera-oauth2",
+    "service_description": "Opera OAuth2",
+    "provider": "opera",
+    "category_name": "Authentication services"
+  },
+  "33": {
+    "app_code": 128,
+    "service_name": "opera-sitecheck",
+    "service_description": "Opera Sitecheck",
+    "provider": "opera",
+    "category_name": "Antivirus"
+  },
+  "34": {
+    "app_code": 129,
+    "service_name": "opera-speeddial",
+    "service_description": "Opera Speed Dial",
+    "provider": "opera",
+    "category_name": "Other services and APIs"
+  },
+  "35": {
+    "app_code": 13,
+    "service_name": "alza-webapi",
+    "service_description": "Alza WebAPI",
+    "provider": "alza",
+    "category_name": "Other services and APIs"
+  },
+  "36": {
+    "app_code": 130,
+    "service_name": "opera-weather",
+    "service_description": "Opera Weather",
+    "provider": "opera",
+    "category_name": "Weather services"
+  },
+  "37": {
+    "app_code": 131,
+    "service_name": "outlook",
+    "service_description": "MS Outlook",
+    "provider": "microsoft",
+    "category_name": "Mail"
+  },
+  "38": {
+    "app_code": 132,
+    "service_name": "owncloud",
+    "service_description": "ownCloud (CESNET, MUNI)",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "39": {
+    "app_code": 133,
+    "service_name": "pubmatic",
+    "service_description": "Pubmatic",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "40": {
+    "app_code": 134,
+    "service_name": "r2d2",
+    "service_description": "R2D2",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "41": {
+    "app_code": 135,
+    "service_name": "rb-ib",
+    "service_description": "RB IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "42": {
+    "app_code": 136,
+    "service_name": "riot-games",
+    "service_description": "Riot Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "43": {
+    "app_code": 137,
+    "service_name": "rozhlas-api",
+    "service_description": "Rozhlas API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "44": {
+    "app_code": 138,
+    "service_name": "rubiconproject",
+    "service_description": "Rubicon Project",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "45": {
+    "app_code": 139,
+    "service_name": "salesforce",
+    "service_description": "Salesforce",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "46": {
+    "app_code": 14,
+    "service_name": "amazon-advertising",
+    "service_description": "Amazon Advertising",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "47": {
+    "app_code": 140,
+    "service_name": "seznam-authentication",
+    "service_description": "Seznam Login",
+    "provider": "seznam",
+    "category_name": "Authentication services"
+  },
+  "48": {
+    "app_code": 141,
+    "service_name": "seznam-email",
+    "service_description": "Seznam Email",
+    "provider": "seznam",
+    "category_name": "Mail"
+  },
+  "49": {
+    "app_code": 142,
+    "service_name": "seznam-media",
+    "service_description": "Seznam Media",
+    "provider": "seznam",
+    "category_name": "Streaming media"
+  },
+  "50": {
+    "app_code": 143,
+    "service_name": "seznam-notifications",
+    "service_description": "Seznam Push Notifications",
+    "provider": "seznam",
+    "category_name": "Notification services"
+  },
+  "51": {
+    "app_code": 144,
+    "service_name": "seznam-search",
+    "service_description": "Seznam Search",
+    "provider": "seznam",
+    "category_name": "Search"
+  },
+  "52": {
+    "app_code": 145,
+    "service_name": "seznam-ssp",
+    "service_description": "Seznam SSP",
+    "provider": "seznam",
+    "category_name": "Advertising"
+  },
+  "53": {
+    "app_code": 146,
+    "service_name": "signageos",
+    "service_description": "Signageos",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "54": {
+    "app_code": 147,
+    "service_name": "skype",
+    "service_description": "Skype",
+    "provider": "skype",
+    "category_name": "Videoconferencing"
+  },
+  "55": {
+    "app_code": 148,
+    "service_name": "slack",
+    "service_description": "Slack",
+    "provider": null,
+    "category_name": "Instant messaging"
+  },
+  "56": {
+    "app_code": 149,
+    "service_name": "snapchat",
+    "service_description": "Snapchat",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "57": {
+    "app_code": 15,
+    "service_name": "amazon-alexa",
+    "service_description": "Amazon Alexa",
+    "provider": null,
+    "category_name": "Virtual assistant"
+  },
+  "58": {
+    "app_code": 150,
+    "service_name": "soundcloud",
+    "service_description": "SoundCloud",
+    "provider": null,
+    "category_name": "Music"
+  },
+  "59": {
+    "app_code": 151,
+    "service_name": "spotify",
+    "service_description": "Spotify",
+    "provider": null,
+    "category_name": "Music"
+  },
+  "60": {
+    "app_code": 152,
+    "service_name": "steam",
+    "service_description": "Steam",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "61": {
+    "app_code": 153,
+    "service_name": "sukl-api",
+    "service_description": "SUKL API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "62": {
+    "app_code": 154,
+    "service_name": "sukl-auth",
+    "service_description": "SUKL Auth",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "63": {
+    "app_code": 155,
+    "service_name": "sukl-erecept",
+    "service_description": "SUKL eRecept",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "64": {
+    "app_code": 156,
+    "service_name": "super-media",
+    "service_description": "Super.cz Media",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "65": {
+    "app_code": 157,
+    "service_name": "teams",
+    "service_description": "MS Teams",
+    "provider": "skype",
+    "category_name": "Videoconferencing"
+  },
+  "66": {
+    "app_code": 158,
+    "service_name": "teamviewer-client",
+    "service_description": "TeamViewer Client",
+    "provider": null,
+    "category_name": "Remote desktop"
+  },
+  "67": {
+    "app_code": 159,
+    "service_name": "the-weather-channel",
+    "service_description": "The Weather Channel",
+    "provider": null,
+    "category_name": "Weather services"
+  },
+  "68": {
+    "app_code": 16,
+    "service_name": "amazon-prime",
+    "service_description": "Amazon Prime Video",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "69": {
+    "app_code": 160,
+    "service_name": "thunderbird-telemetry",
+    "service_description": "Thunderbird Telemetry",
+    "provider": "mozilla",
+    "category_name": "Analytics & Telemetry"
+  },
+  "70": {
+    "app_code": 161,
+    "service_name": "tiktok",
+    "service_description": "TikTok",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "71": {
+    "app_code": 162,
+    "service_name": "tinder",
+    "service_description": "Tinder",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "72": {
+    "app_code": 163,
+    "service_name": "twitch",
+    "service_description": "Twitch",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "73": {
+    "app_code": 164,
+    "service_name": "twitter",
+    "service_description": "Twitter",
+    "provider": null,
+    "category_name": "Social"
+  },
+  "74": {
+    "app_code": 165,
+    "service_name": "ulozto",
+    "service_description": "Ulozto",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "75": {
+    "app_code": 166,
+    "service_name": "unity-games",
+    "service_description": "Unity Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "76": {
+    "app_code": 167,
+    "service_name": "unpkg",
+    "service_description": "Unpkg",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "77": {
+    "app_code": 168,
+    "service_name": "uschovna",
+    "service_description": "Uschovna",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "78": {
+    "app_code": 169,
+    "service_name": "uzis-api",
+    "service_description": "UZIS API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "79": {
+    "app_code": 17,
+    "service_name": "apple-icloud",
+    "service_description": "Apple iCloud",
+    "provider": "apple",
+    "category_name": "File sharing"
+  },
+  "80": {
+    "app_code": 170,
+    "service_name": "uzis-ocko",
+    "service_description": "UZIS OCKO",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "81": {
+    "app_code": 171,
+    "service_name": "uzis-plf",
+    "service_description": "UZIS PLF",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "82": {
+    "app_code": 172,
+    "service_name": "vimeo",
+    "service_description": "Vimeo",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "83": {
+    "app_code": 173,
+    "service_name": "visualstudio-insights",
+    "service_description": "Visual Studio Application Insights",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "84": {
+    "app_code": 174,
+    "service_name": "vmware-vcsa",
+    "service_description": "VMware VCSA",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "85": {
+    "app_code": 175,
+    "service_name": "vsb-sso",
+    "service_description": "SSO VSB",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "86": {
+    "app_code": 176,
+    "service_name": "vscode-update",
+    "service_description": "VS Code Update",
+    "provider": null,
+    "category_name": "Software updates"
+  },
+  "87": {
+    "app_code": 177,
+    "service_name": "vse-insis",
+    "service_description": "INSIS VSE",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "88": {
+    "app_code": 178,
+    "service_name": "vzp-api",
+    "service_description": "VZP B2B API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "89": {
+    "app_code": 179,
+    "service_name": "webex",
+    "service_description": "Webex",
+    "provider": null,
+    "category_name": "Videoconferencing"
+  },
+  "90": {
+    "app_code": 18,
+    "service_name": "apple-itunes",
+    "service_description": "Apple iTunes",
+    "provider": "apple",
+    "category_name": "Music"
+  },
+  "91": {
+    "app_code": 180,
+    "service_name": "whatsapp",
+    "service_description": "WhatsApp",
+    "provider": "facebook",
+    "category_name": "Instant messaging"
+  },
+  "92": {
+    "app_code": 181,
+    "service_name": "xbox-live",
+    "service_description": "Xbox Live",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "93": {
+    "app_code": 182,
+    "service_name": "yahoo-mail",
+    "service_description": "Yahoo Mail",
+    "provider": null,
+    "category_name": "Mail"
+  },
+  "94": {
+    "app_code": 183,
+    "service_name": "youtube",
+    "service_description": "Youtube",
+    "provider": "google",
+    "category_name": "Streaming media"
+  },
+  "95": {
+    "app_code": 184,
+    "service_name": "zoom",
+    "service_description": "Zoom",
+    "provider": null,
+    "category_name": "Videoconferencing"
+  },
+  "96": {
+    "app_code": 185,
+    "service_name": "zotero",
+    "service_description": "Zotero",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "97": {
+    "app_code": 19,
+    "service_name": "apple-location",
+    "service_description": "Apple Location Services",
+    "provider": "apple",
+    "category_name": "Other services and APIs"
+  },
+  "98": {
+    "app_code": 2,
+    "service_name": "adobe-ads",
+    "service_description": "Adobe Ads",
+    "provider": "adobe",
+    "category_name": "Advertising"
+  },
+  "99": {
+    "app_code": 20,
+    "service_name": "apple-ocsp",
+    "service_description": "Apple OCSP",
+    "provider": "apple",
+    "category_name": "Other services and APIs"
+  },
+  "100": {
+    "app_code": 21,
+    "service_name": "apple-pancake",
+    "service_description": "Apple Pancake",
+    "provider": "apple",
+    "category_name": "Other services and APIs"
+  },
+  "101": {
+    "app_code": 23,
+    "service_name": "apple-updates",
+    "service_description": "Apple Updates",
+    "provider": "apple",
+    "category_name": "Software updates"
+  },
+  "102": {
+    "app_code": 24,
+    "service_name": "apple-weather",
+    "service_description": "Apple Weather",
+    "provider": "apple",
+    "category_name": "Weather services"
+  },
+  "103": {
+    "app_code": 25,
+    "service_name": "appnexus",
+    "service_description": "AppNexus",
+    "provider": null,
+    "category_name": "Advertising"
+  },
+  "104": {
+    "app_code": 26,
+    "service_name": "aukro-backend",
+    "service_description": "Aukro Backend",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "105": {
+    "app_code": 27,
+    "service_name": "autodesk",
+    "service_description": "Autodesk API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "106": {
+    "app_code": 28,
+    "service_name": "avast",
+    "service_description": "Avast",
+    "provider": null,
+    "category_name": "Antivirus"
+  },
+  "107": {
+    "app_code": 29,
+    "service_name": "bing",
+    "service_description": "Bing",
+    "provider": null,
+    "category_name": "Search"
+  },
+  "108": {
+    "app_code": 3,
+    "service_name": "adobe-analytics",
+    "service_description": "Adobe Analytics",
+    "provider": "adobe",
+    "category_name": "Analytics & Telemetry"
+  },
+  "109": {
+    "app_code": 30,
+    "service_name": "bitdefender-gravityzone",
+    "service_description": "Bitdefender GravityZone",
+    "provider": "bitdefender",
+    "category_name": "Antivirus"
+  },
+  "110": {
+    "app_code": 31,
+    "service_name": "bitdefender-nimbus",
+    "service_description": "Bitdefender Nimbus",
+    "provider": "bitdefender",
+    "category_name": "Antivirus"
+  },
+  "111": {
+    "app_code": 32,
+    "service_name": "booking-com",
+    "service_description": "Booking.com",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "112": {
+    "app_code": 33,
+    "service_name": "cesnet-filesender",
+    "service_description": "CESNET Filesender",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "113": {
+    "app_code": 34,
+    "service_name": "cesnet-gerrit",
+    "service_description": "CESNET Gerrit",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "114": {
+    "app_code": 35,
+    "service_name": "cesnet-kalendar",
+    "service_description": "CESNET Kalendar",
+    "provider": null,
+    "category_name": "Mail"
+  },
+  "115": {
+    "app_code": 36,
+    "service_name": "cesnet-login",
+    "service_description": "CESNET Login",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "116": {
+    "app_code": 37,
+    "service_name": "cesnet-nerd",
+    "service_description": "CESNET Nerd",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "117": {
+    "app_code": 38,
+    "service_name": "cesnet-perun",
+    "service_description": "CESNET Perun",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "118": {
+    "app_code": 39,
+    "service_name": "chmi",
+    "service_description": "CHMI",
+    "provider": null,
+    "category_name": "Weather services"
+  },
+  "119": {
+    "app_code": 4,
+    "service_name": "adobe-authentication",
+    "service_description": "Adobe Authentication Services",
+    "provider": "adobe",
+    "category_name": "Authentication services"
+  },
+  "120": {
+    "app_code": 40,
+    "service_name": "chrome-remotedesktop",
+    "service_description": "Chrome Remote Desktop API",
+    "provider": "google",
+    "category_name": "Remote desktop"
+  },
+  "121": {
+    "app_code": 41,
+    "service_name": "csas-webchat",
+    "service_description": "CSAS Webchat",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "122": {
+    "app_code": 42,
+    "service_name": "ctu-felmail",
+    "service_description": "CTU FEL Mail",
+    "provider": null,
+    "category_name": "Mail"
+  },
+  "123": {
+    "app_code": 43,
+    "service_name": "ctu-idp2",
+    "service_description": "CTU IDP2",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "124": {
+    "app_code": 44,
+    "service_name": "ctu-kos",
+    "service_description": "CTU KOS",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "125": {
+    "app_code": 46,
+    "service_name": "ctu-matrix",
+    "service_description": "CTU Matrix Server",
+    "provider": null,
+    "category_name": "Instant messaging"
+  },
+  "126": {
+    "app_code": 47,
+    "service_name": "datova-schranka",
+    "service_description": "Datova Schranka",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "127": {
+    "app_code": 48,
+    "service_name": "discord",
+    "service_description": "Discord",
+    "provider": null,
+    "category_name": "Instant messaging"
+  },
+  "128": {
+    "app_code": 49,
+    "service_name": "dns-doh",
+    "service_description": "DoH (5 providers)",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "129": {
+    "app_code": 5,
+    "service_name": "adobe-cloud",
+    "service_description": "Adobe Document Cloud",
+    "provider": "adobe",
+    "category_name": "File sharing"
+  },
+  "130": {
+    "app_code": 50,
+    "service_name": "docker-auth",
+    "service_description": "Docker Auth",
+    "provider": null,
+    "category_name": "Authentication services"
+  },
+  "131": {
+    "app_code": 51,
+    "service_name": "docker-registry",
+    "service_description": "Docker Registry",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "132": {
+    "app_code": 52,
+    "service_name": "dopravniinfo-api",
+    "service_description": "Dopravni Info API",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "133": {
+    "app_code": 53,
+    "service_name": "dropbox",
+    "service_description": "Dropbox",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "134": {
+    "app_code": 54,
+    "service_name": "duckduckgo",
+    "service_description": "DuckDuckGo",
+    "provider": null,
+    "category_name": "Search"
+  },
+  "135": {
+    "app_code": 55,
+    "service_name": "ea-games",
+    "service_description": "EA Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "136": {
+    "app_code": 56,
+    "service_name": "edge-ntp",
+    "service_description": "MS Edge New Tab Page",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "137": {
+    "app_code": 58,
+    "service_name": "ekasa",
+    "service_description": "eKasa SK",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "138": {
+    "app_code": 59,
+    "service_name": "eset-edf",
+    "service_description": "ESET Data Framework (Anti-Theft, ESET License Administrator, Parental control, Web control)",
+    "provider": "eset",
+    "category_name": "Antivirus"
+  },
+  "139": {
+    "app_code": 6,
+    "service_name": "adobe-notifications",
+    "service_description": "Adobe Notifications",
+    "provider": "adobe",
+    "category_name": "Notification services"
+  },
+  "140": {
+    "app_code": 60,
+    "service_name": "eset-edtd",
+    "service_description": "ESET Dynamic Threat Defense",
+    "provider": "eset",
+    "category_name": "Antivirus"
+  },
+  "141": {
+    "app_code": 61,
+    "service_name": "eset-epns",
+    "service_description": "ESET Push Notification Service",
+    "provider": "eset",
+    "category_name": "Notification services"
+  },
+  "142": {
+    "app_code": 62,
+    "service_name": "eset-esa",
+    "service_description": "ESET Secure Authentication Provisioning Server (two-factor authentication)",
+    "provider": "eset",
+    "category_name": "Authentication services"
+  },
+  "143": {
+    "app_code": 63,
+    "service_name": "eset-ts",
+    "service_description": "ESET Submit suspicious files and anonymous statistical information",
+    "provider": "eset",
+    "category_name": "Antivirus"
+  },
+  "144": {
+    "app_code": 64,
+    "service_name": "facebook-graph",
+    "service_description": "Facebook Graph API",
+    "provider": "facebook",
+    "category_name": "Other services and APIs"
+  },
+  "145": {
+    "app_code": 65,
+    "service_name": "facebook-media",
+    "service_description": "Facebook Media",
+    "provider": "facebook",
+    "category_name": "Streaming media"
+  },
+  "146": {
+    "app_code": 66,
+    "service_name": "facebook-messenger",
+    "service_description": "Facebook Messenger",
+    "provider": "facebook",
+    "category_name": "Instant messaging"
+  },
+  "147": {
+    "app_code": 67,
+    "service_name": "facebook-web",
+    "service_description": "Facebook Web",
+    "provider": "facebook",
+    "category_name": "Social"
+  },
+  "148": {
+    "app_code": 68,
+    "service_name": "fio-ib",
+    "service_description": "Fio IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "149": {
+    "app_code": 69,
+    "service_name": "firefox-accounts",
+    "service_description": "Firefox Accounts",
+    "provider": "mozilla",
+    "category_name": "Other services and APIs"
+  },
+  "150": {
+    "app_code": 7,
+    "service_name": "adobe-updater",
+    "service_description": "Adobe Updater",
+    "provider": "adobe",
+    "category_name": "Software updates"
+  },
+  "151": {
+    "app_code": 70,
+    "service_name": "firefox-settings",
+    "service_description": "Firefox Remote Settings",
+    "provider": "mozilla",
+    "category_name": "Analytics & Telemetry"
+  },
+  "152": {
+    "app_code": 71,
+    "service_name": "font-awesome",
+    "service_description": "Font Awesome",
+    "provider": null,
+    "category_name": "Streaming media"
+  },
+  "153": {
+    "app_code": 72,
+    "service_name": "gfe-events",
+    "service_description": "Nvidia GFE Events",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "154": {
+    "app_code": 73,
+    "service_name": "gfe-services",
+    "service_description": "Nvidia GFE Services",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "155": {
+    "app_code": 74,
+    "service_name": "github",
+    "service_description": "Github",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "156": {
+    "app_code": 75,
+    "service_name": "gitlab",
+    "service_description": "Gitlab (3 providers)",
+    "provider": null,
+    "category_name": "File sharing"
+  },
+  "157": {
+    "app_code": 76,
+    "service_name": "gmail",
+    "service_description": "Gmail",
+    "provider": "google",
+    "category_name": "Mail"
+  },
+  "158": {
+    "app_code": 77,
+    "service_name": "google-ads",
+    "service_description": "Google Analytics & Ads",
+    "provider": "google",
+    "category_name": "Advertising"
+  },
+  "159": {
+    "app_code": 78,
+    "service_name": "google-authentication",
+    "service_description": "Google Authentication",
+    "provider": "google",
+    "category_name": "Authentication services"
+  },
+  "160": {
+    "app_code": 79,
+    "service_name": "google-connectivity",
+    "service_description": "Google Connectivity Check",
+    "provider": "google",
+    "category_name": "Analytics & Telemetry"
+  },
+  "161": {
+    "app_code": 8,
+    "service_name": "airbank-ib",
+    "service_description": "Airbank IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "162": {
+    "app_code": 80,
+    "service_name": "google-drive",
+    "service_description": "Google Drive",
+    "provider": "google",
+    "category_name": "File sharing"
+  },
+  "163": {
+    "app_code": 81,
+    "service_name": "google-fonts",
+    "service_description": "Google Fonts",
+    "provider": "google",
+    "category_name": "Streaming media"
+  },
+  "164": {
+    "app_code": 82,
+    "service_name": "google-hangouts",
+    "service_description": "Google Hangouts/Meets",
+    "provider": "google",
+    "category_name": "Videoconferencing"
+  },
+  "165": {
+    "app_code": 83,
+    "service_name": "google-play",
+    "service_description": "Google Play",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "166": {
+    "app_code": 84,
+    "service_name": "google-safebrowsing",
+    "service_description": "Google Safe Browsing API",
+    "provider": "google",
+    "category_name": "Antivirus"
+  },
+  "167": {
+    "app_code": 85,
+    "service_name": "google-services",
+    "service_description": "Google Backend Services",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "168": {
+    "app_code": 86,
+    "service_name": "google-translate",
+    "service_description": "Google Translate",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "169": {
+    "app_code": 87,
+    "service_name": "google-userlocation",
+    "service_description": "Google User Location API",
+    "provider": "google",
+    "category_name": "Other services and APIs"
+  },
+  "170": {
+    "app_code": 88,
+    "service_name": "google-www",
+    "service_description": "Google Search & Maps",
+    "provider": "google",
+    "category_name": "Search"
+  },
+  "171": {
+    "app_code": 89,
+    "service_name": "grammarly",
+    "service_description": "Grammarly",
+    "provider": null,
+    "category_name": "Other services and APIs"
+  },
+  "172": {
+    "app_code": 9,
+    "service_name": "alza-bnr",
+    "service_description": "Alza Banners",
+    "provider": "alza",
+    "category_name": "Advertising"
+  },
+  "173": {
+    "app_code": 90,
+    "service_name": "hicloud-connectivity",
+    "service_description": "Huawei Cloud Connectivity Check",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "174": {
+    "app_code": 91,
+    "service_name": "hicloud-logservice",
+    "service_description": "Huawei Cloud Logservice",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "175": {
+    "app_code": 92,
+    "service_name": "instagram",
+    "service_description": "Instagram",
+    "provider": "facebook",
+    "category_name": "Social"
+  },
+  "176": {
+    "app_code": 93,
+    "service_name": "kaspersky",
+    "service_description": "Kaspersky",
+    "provider": null,
+    "category_name": "Antivirus"
+  },
+  "177": {
+    "app_code": 94,
+    "service_name": "katastr-nahlizeni",
+    "service_description": "Katastr Nahlizeni",
+    "provider": null,
+    "category_name": "Information systems"
+  },
+  "178": {
+    "app_code": 95,
+    "service_name": "kb-ib",
+    "service_description": "KB IB",
+    "provider": null,
+    "category_name": "Internet banking"
+  },
+  "179": {
+    "app_code": 96,
+    "service_name": "king-games",
+    "service_description": "King Games",
+    "provider": null,
+    "category_name": "Games"
+  },
+  "180": {
+    "app_code": 97,
+    "service_name": "loggly",
+    "service_description": "Loggly",
+    "provider": null,
+    "category_name": "Analytics & Telemetry"
+  },
+  "181": {
+    "app_code": 98,
+    "service_name": "malwarebytes-telemetry",
+    "service_description": "Malwarebytes Telemetry",
+    "provider": null,
+    "category_name": "Antivirus"
+  },
+  "182": {
+    "app_code": 99,
+    "service_name": "mapscz",
+    "service_description": "Mapy.cz",
+    "provider": "seznam",
+    "category_name": "Other services and APIs"
+  }
+}

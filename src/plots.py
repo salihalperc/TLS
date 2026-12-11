@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from typing import List, Dict, Optional
 
-# Matplotlib varsayılan stilini ayarla
+# set the default Matplotlib style
 plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
 
 MODEL_COLORS = {
@@ -27,7 +27,7 @@ MODEL_COLORS = {
 
 
 def load_label_map(label_map_path: str = "artifacts/label_map.json") -> dict:
-    """label_map.json dosyasini yukler."""
+    """Loads label_map.json."""
     if os.path.exists(label_map_path):
         with open(label_map_path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -35,7 +35,7 @@ def load_label_map(label_map_path: str = "artifacts/label_map.json") -> dict:
 
 
 def get_service_name(label_map: dict, idx_or_code) -> str:
-    """Sinif indeksini veya ham kodunu okunabilir servis ismine donusturur."""
+    """Maps a class index or raw code to a readable service name."""
     str_key = str(idx_or_code)
     if str_key in label_map:
         return label_map[str_key]["service_name"]
@@ -47,7 +47,7 @@ def get_service_name(label_map: dict, idx_or_code) -> str:
 
 
 def plot_eda_class_distribution(y_train: np.ndarray, categories: List[str], save_path: str) -> None:
-    """Egitim kümesindeki servis (APP) dagilimini cizer."""
+    """Plots the service (APP) distribution of the train split."""
     label_map = load_label_map()
     service_names = [get_service_name(label_map, cat) for cat in categories]
     counts = np.bincount(y_train, minlength=len(categories))
@@ -66,7 +66,7 @@ def plot_eda_class_distribution(y_train: np.ndarray, categories: List[str], save
 
 
 def plot_eda_feature_histograms(df_raw: pd.DataFrame, cont_cols: List[str], save_path: str) -> None:
-    """Akis ozelliklerinin ham ve log1p donusumu sonrasi histogramlarini cizer."""
+    """Plots histograms of the flow features, raw and after log1p."""
     n_cols = len(cont_cols)
     fig, axes = plt.subplots(n_cols, 2, figsize=(12, 3 * n_cols))
 
@@ -89,11 +89,13 @@ def plot_eda_feature_histograms(df_raw: pd.DataFrame, cont_cols: List[str], save
 
 
 def plot_eda_ppi_lengths(df_raw: pd.DataFrame, save_path: str) -> None:
-    """PPI paket dizilimi uzunluklarinin dagilimini cizer."""
+    """Plots the distribution of PPI sequence lengths."""
     if "PPI" not in df_raw.columns:
         return
 
-    lengths = [len(ppi[0]) for ppi in df_raw["PPI"].dropna() if isinstance(ppi, (list, tuple, np.ndarray)) and len(ppi) > 0]
+    # datazoo pads every PPI to 30 columns, so len(ppi[0]) is always 30; count real packets (direction != 0)
+    lengths = [int((np.asarray(ppi)[1] != 0).sum()) for ppi in df_raw["PPI"].dropna()
+               if isinstance(ppi, (list, tuple, np.ndarray)) and len(ppi) > 0]
 
     fig, ax = plt.subplots(figsize=(8, 5))
     ax.hist(lengths, bins=range(1, 35), color="#8e44ad", alpha=0.7, edgecolor="black", align="left")
@@ -108,7 +110,7 @@ def plot_eda_ppi_lengths(df_raw: pd.DataFrame, save_path: str) -> None:
 
 
 def plot_learning_curves(mlp_log_csv: str, cnn_log_csv: str, save_path: str) -> None:
-    """MLP ve 1D-CNN ogrenme egrilerini cizer."""
+    """Plots MLP and 1D-CNN learning curves."""
     fig, axes = plt.subplots(1, 3, figsize=(18, 5))
 
     logs = {}
@@ -147,7 +149,7 @@ def plot_learning_curves(mlp_log_csv: str, cnn_log_csv: str, save_path: str) -> 
 
 
 def plot_confusion_matrix(cm_normalized: np.ndarray, categories: List[str], save_path: str, title: str = "Row-Normalized Confusion Matrix") -> None:
-    """Satir-normalizasyonlu karisiklik matrisini cizer."""
+    """Plots a row-normalised confusion matrix."""
     fig, ax = plt.subplots(figsize=(14, 12))
     sns.heatmap(cm_normalized, xticklabels=False, yticklabels=False, cmap="Blues", ax=ax, cbar_kws={'label': 'Normalized Proportion'})
     ax.set_xlabel("Predicted service (APP)", fontsize=12, fontweight="bold")
@@ -161,7 +163,7 @@ def plot_confusion_matrix(cm_normalized: np.ndarray, categories: List[str], save
 
 
 def plot_per_class_f1_comparison(table3_csv: str, save_path: str) -> None:
-    """Servis bazli F1 skorlarinin modeller arasindaki karsilastirmasini cizer."""
+    """Plots per-service F1 scores compared across models."""
     if not os.path.exists(table3_csv):
         return
 
@@ -181,7 +183,7 @@ def plot_per_class_f1_comparison(table3_csv: str, save_path: str) -> None:
     ax.set_title("Per-Service F1 Score Comparison Across Models (Sample Services)", fontsize=14, fontweight="bold")
     ax.set_xticks(x)
     
-    # Service_Name sutununu kullan, yoksa Category sutununu
+    # use the Service_Name column, else the Category column
     label_col = "Service_Name" if "Service_Name" in df_sample.columns else "Category"
     ax.set_xticklabels(df_sample[label_col], rotation=90, fontsize=8)
     ax.set_ylim(0, 1.05)
@@ -194,7 +196,7 @@ def plot_per_class_f1_comparison(table3_csv: str, save_path: str) -> None:
 
 
 def plot_rf_feature_importances(importances: np.ndarray, feature_names: List[str], save_path: str, top_n: int = 15) -> None:
-    """Random Forest ozellik onem derecelerini cizer."""
+    """Plots Random Forest feature importances."""
     indices = np.argsort(importances)[::-1][:top_n]
     top_features = [feature_names[i] for i in indices]
     top_imps = importances[indices]
@@ -212,7 +214,7 @@ def plot_rf_feature_importances(importances: np.ndarray, feature_names: List[str
 
 
 def plot_val_vs_test_drop(results_dict: Dict[str, Dict[str, float]], save_path: str) -> None:
-    """Validation ve Test Macro-F1 basarim dususunu (RQ3) cizer."""
+    """Plots the validation-to-test macro-F1 drop (RQ3)."""
     models = list(results_dict.keys())
     val_scores = [results_dict[m]["val"] for m in models]
     test_scores = [results_dict[m]["test"] for m in models]

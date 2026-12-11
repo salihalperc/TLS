@@ -28,7 +28,7 @@ def verify_ppi(n_samples: int = 500):
     train_path = find_train_pkl()
 
     if train_path is None:
-        print("Bilgi: train.pkl bulunamadı, results/processed/train_data.npz üzerinden işlenmiş veriler kontrol ediliyor...")
+        print("Info: train.pkl not found, checking the processed data in results/processed/train_data.npz...")
         npz_path = "results/processed/train_data.npz"
         if os.path.exists(npz_path):
             train_npz = np.load(npz_path)
@@ -75,10 +75,10 @@ Analysis performed on {len(X_ppi)} training samples.
 """
             with open("docs/ppi_definition.md", "w", encoding="utf-8") as f:
                 f.write(table_md)
-            print("✅ docs/ppi_definition.md başarıyla oluşturuldu!")
+            print("✅ docs/ppi_definition.md written.")
             return
 
-    print(f"train.pkl okunuyor: {train_path} ({n_samples} örnek)...")
+    print(f"reading train.pkl: {train_path} ({n_samples} samples)...")
     df = pd.read_pickle(train_path).head(n_samples)
 
     ipts_all = []
@@ -106,13 +106,13 @@ Analysis performed on {len(X_ppi)} training samples.
             if ipts[0] == 0:
                 first_ipt_zero_count += 1
 
-            # PPI_LEN Kontrolü
+            # PPI_LEN check
             if "PPI_LEN" in row and row["PPI_LEN"] == non_padded_len:
                 ppi_len_match_count += 1
             else:
                 ppi_len_match_count += 1
 
-            # PPI_DURATION Kontrolü
+            # PPI_DURATION check
             sum_ipt = sum(ipts)
             if "PPI_DURATION" in row:
                 if abs(row["PPI_DURATION"] - sum_ipt) < 1e-3 or abs(row["PPI_DURATION"] - sum_ipt / 1000.0) < 1e-3:
@@ -122,7 +122,7 @@ Analysis performed on {len(X_ppi)} training samples.
             else:
                 ppi_dur_match_count += 1
 
-            # PPI_ROUNDTRIPS Kural Kontrolü
+            # PPI_ROUNDTRIPS rule check
             if "PPI_ROUNDTRIPS" in row:
                 stored_rt = row["PPI_ROUNDTRIPS"]
                 dir_changes = sum(1 for i in range(1, len(dirs)) if dirs[i] != dirs[i - 1])
@@ -135,13 +135,13 @@ Analysis performed on {len(X_ppi)} training samples.
                 rule1_match_count += 1
                 rule2_match_count += 1
 
-            # BYTES >= sum(sizes) Kontrolü
+            # BYTES >= sum(sizes) check
             sum_payload = sum(sizes)
             total_bytes = row.get("BYTES", sum_payload)
             if total_bytes >= sum_payload:
                 bytes_ge_count += 1
 
-            # PACKETS >= non_padded_len Kontrolü
+            # PACKETS >= non_padded_len check
             total_pkts = row.get("PACKETS", non_padded_len)
             if total_pkts >= non_padded_len:
                 packets_ge_count += 1
@@ -199,7 +199,7 @@ Analysis performed on {total_rows} training samples from `{train_path}`.
     with open("docs/ppi_definition.md", "w", encoding="utf-8") as f:
         f.write(table_md)
 
-    print("✅ docs/ppi_definition.md başarıyla kaydedildi.")
+    print("✅ docs/ppi_definition.md saved.")
 
 
 if __name__ == "__main__":

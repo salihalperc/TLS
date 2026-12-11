@@ -63,7 +63,7 @@ def run_sanity_checks():
     # 1. Input Standardization Check
     means = np.mean(X_train[:, :3], axis=0)
     stds = np.std(X_train[:, :3], axis=0)
-    print("\n1. GİRDİ STANDARTLAŞTIRMA KONTROLÜ (İlk 3 Sütun):")
+    print("\n1. INPUT STANDARDISATION CHECK (first 3 columns):")
     print(f"   Means: {np.round(means, 4)}")
     print(f"   Stds:  {np.round(stds, 4)}")
 
@@ -71,11 +71,11 @@ def run_sanity_checks():
     classes = np.unique(y_train)
     weights = compute_class_weight(class_weight="balanced", classes=classes, y=y_train)
     class_weights_tensor = torch.tensor(weights, dtype=torch.float32).to(device)
-    print("\n2. SINIF AĞIRLIKLARI (Class Weights) KONTROLÜ:")
-    print(f"   Toplam Sınıf: {len(weights)} | Min Ağırlık: {weights.min():.4f} | Max Ağırlık: {weights.max():.4f}")
+    print("\n2. CLASS WEIGHTS CHECK:")
+    print(f"   Classes: {len(weights)} | Min weight: {weights.min():.4f} | Max weight: {weights.max():.4f}")
 
     # 3. Seed Randomness Check
-    print("\n3. SEED İLKLENDİRME KONTROLÜ (5 Seed için İlk 5 Ağırlık):")
+    print("\n3. SEED INITIALISATION CHECK (first 5 weights for 5 seeds):")
     for seed in range(1, 6):
         torch.manual_seed(seed)
         model_tmp = FlowMLP(in_features=11, num_classes=num_classes)
@@ -178,7 +178,7 @@ def run_sanity_checks():
         }
 
     # --- Run Experiments ---
-    print("MLP Varyasyonları Eğitiliyor ve Değerlendiriliyor...")
+    print("Training and evaluating MLP variants...")
 
     # 1. Current MLP
     res_curr = train_eval_mlp("1_Current_MLP", lr=0.001, dropout=0.2, max_epochs=30, patience=3)
@@ -186,7 +186,7 @@ def run_sanity_checks():
     print(f"✔ 1. Current MLP -> Val F1: {res_curr['Val_Macro_F1']}, Test F1: {res_curr['Test_Macro_F1']}")
 
     # 2. Logistic Regression (sklearn)
-    print("✔ 2. Logistic Regression eğitiliyor...")
+    print("✔ 2. Training logistic regression...")
     clf = LogisticRegression(class_weight="balanced", max_iter=500, random_state=42)
     clf.fit(X_train, y_train)
     lr_train_preds = clf.predict(X_train)
@@ -232,7 +232,7 @@ def run_sanity_checks():
     print("             MLP SANITY CHECK RESULTS TABLE            ")
     print("=======================================================")
     print(df_results.to_string(index=False))
-    print(f"\n✅ Sonuçlar {out_csv} dosyasına başarıyla kaydedildi.")
+    print(f"\n✅ Results saved to {out_csv}.")
 
 
 if __name__ == "__main__":

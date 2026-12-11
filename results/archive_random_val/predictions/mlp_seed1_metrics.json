@@ -1,0 +1,7 @@
+{
+  "val_macro_f1": 0.45839391958667225,
+  "test_macro_f1": 0.43957996160837204,
+  "test_accuracy": 0.521215,
+  "test_weighted_f1": 0.5356806339312098,
+  "train_time_sec": 12.5
+}

@@ -1,0 +1,57 @@
+
+--- Training CNN | Seed: 3 | Device: mps ---
+Model: CNN | Trainable Parameters: 115,383
+Epoch 01/50 | Train Loss: 2.2694 | Val Loss: 1.2903 | Val F1: 0.5727 | LR: 0.001000 | Time: 18.9s
+Epoch 02/50 | Train Loss: 1.2404 | Val Loss: 1.0827 | Val F1: 0.6473 | LR: 0.001000 | Time: 18.8s
+Epoch 03/50 | Train Loss: 1.0277 | Val Loss: 0.8544 | Val F1: 0.6972 | LR: 0.001000 | Time: 19.1s
+Epoch 04/50 | Train Loss: 0.9129 | Val Loss: 0.7665 | Val F1: 0.7182 | LR: 0.001000 | Time: 18.4s
+Epoch 05/50 | Train Loss: 0.8331 | Val Loss: 0.6955 | Val F1: 0.7407 | LR: 0.001000 | Time: 18.7s
+Epoch 06/50 | Train Loss: 0.7761 | Val Loss: 0.6916 | Val F1: 0.7444 | LR: 0.001000 | Time: 18.3s
+Epoch 07/50 | Train Loss: 0.7345 | Val Loss: 0.6771 | Val F1: 0.7492 | LR: 0.001000 | Time: 18.7s
+Epoch 08/50 | Train Loss: 0.6980 | Val Loss: 0.6181 | Val F1: 0.7664 | LR: 0.001000 | Time: 19.6s
+Epoch 09/50 | Train Loss: 0.6686 | Val Loss: 0.5877 | Val F1: 0.7788 | LR: 0.001000 | Time: 18.5s
+Epoch 10/50 | Train Loss: 0.6448 | Val Loss: 0.5477 | Val F1: 0.7885 | LR: 0.001000 | Time: 18.5s
+Epoch 11/50 | Train Loss: 0.6215 | Val Loss: 0.5603 | Val F1: 0.7847 | LR: 0.001000 | Time: 21.2s
+Epoch 12/50 | Train Loss: 0.6049 | Val Loss: 0.5053 | Val F1: 0.8048 | LR: 0.001000 | Time: 21.6s
+Epoch 13/50 | Train Loss: 0.5887 | Val Loss: 0.4971 | Val F1: 0.8026 | LR: 0.001000 | Time: 22.5s
+Epoch 14/50 | Train Loss: 0.5742 | Val Loss: 0.4785 | Val F1: 0.8139 | LR: 0.001000 | Time: 21.7s
+Epoch 15/50 | Train Loss: 0.5604 | Val Loss: 0.4783 | Val F1: 0.8104 | LR: 0.001000 | Time: 22.0s
+Epoch 16/50 | Train Loss: 0.5489 | Val Loss: 0.4482 | Val F1: 0.8217 | LR: 0.001000 | Time: 22.1s
+Epoch 17/50 | Train Loss: 0.5389 | Val Loss: 0.4605 | Val F1: 0.8141 | LR: 0.001000 | Time: 21.9s
+Epoch 18/50 | Train Loss: 0.5286 | Val Loss: 0.4294 | Val F1: 0.8272 | LR: 0.001000 | Time: 23.1s
+Epoch 19/50 | Train Loss: 0.5200 | Val Loss: 0.4131 | Val F1: 0.8370 | LR: 0.001000 | Time: 22.2s
+Epoch 20/50 | Train Loss: 0.5123 | Val Loss: 0.4279 | Val F1: 0.8299 | LR: 0.001000 | Time: 21.7s
+Epoch 21/50 | Train Loss: 0.5051 | Val Loss: 0.4148 | Val F1: 0.8314 | LR: 0.001000 | Time: 22.4s
+Epoch 22/50 | Train Loss: 0.4993 | Val Loss: 0.4148 | Val F1: 0.8351 | LR: 0.001000 | Time: 22.2s
+Epoch 23/50 | Train Loss: 0.4509 | Val Loss: 0.3728 | Val F1: 0.8461 | LR: 0.000500 | Time: 22.5s
+Epoch 24/50 | Train Loss: 0.4417 | Val Loss: 0.3667 | Val F1: 0.8479 | LR: 0.000500 | Time: 21.9s
+Epoch 25/50 | Train Loss: 0.4371 | Val Loss: 0.3734 | Val F1: 0.8497 | LR: 0.000500 | Time: 21.4s
+Epoch 26/50 | Train Loss: 0.4344 | Val Loss: 0.3740 | Val F1: 0.8436 | LR: 0.000500 | Time: 21.7s
+Epoch 27/50 | Train Loss: 0.4298 | Val Loss: 0.3696 | Val F1: 0.8528 | LR: 0.000500 | Time: 21.7s
+Epoch 28/50 | Train Loss: 0.4264 | Val Loss: 0.3623 | Val F1: 0.8497 | LR: 0.000500 | Time: 21.5s
+Epoch 29/50 | Train Loss: 0.4233 | Val Loss: 0.3596 | Val F1: 0.8565 | LR: 0.000500 | Time: 22.7s
+Epoch 30/50 | Train Loss: 0.4210 | Val Loss: 0.3608 | Val F1: 0.8518 | LR: 0.000500 | Time: 23.6s
+Epoch 31/50 | Train Loss: 0.4190 | Val Loss: 0.3677 | Val F1: 0.8483 | LR: 0.000500 | Time: 21.2s
+Epoch 32/50 | Train Loss: 0.4159 | Val Loss: 0.3557 | Val F1: 0.8562 | LR: 0.000500 | Time: 23.0s
+Epoch 33/50 | Train Loss: 0.3909 | Val Loss: 0.3365 | Val F1: 0.8596 | LR: 0.000250 | Time: 22.2s
+Epoch 34/50 | Train Loss: 0.3864 | Val Loss: 0.3393 | Val F1: 0.8614 | LR: 0.000250 | Time: 22.4s
+Epoch 35/50 | Train Loss: 0.3834 | Val Loss: 0.3385 | Val F1: 0.8632 | LR: 0.000250 | Time: 22.3s
+Epoch 36/50 | Train Loss: 0.3831 | Val Loss: 0.3400 | Val F1: 0.8590 | LR: 0.000250 | Time: 22.3s
+Epoch 37/50 | Train Loss: 0.3809 | Val Loss: 0.3364 | Val F1: 0.8621 | LR: 0.000250 | Time: 22.6s
+Epoch 38/50 | Train Loss: 0.3787 | Val Loss: 0.3369 | Val F1: 0.8592 | LR: 0.000250 | Time: 22.5s
+Epoch 39/50 | Train Loss: 0.3664 | Val Loss: 0.3281 | Val F1: 0.8660 | LR: 0.000125 | Time: 21.6s
+Epoch 40/50 | Train Loss: 0.3626 | Val Loss: 0.3264 | Val F1: 0.8665 | LR: 0.000125 | Time: 21.3s
+Epoch 41/50 | Train Loss: 0.3634 | Val Loss: 0.3261 | Val F1: 0.8664 | LR: 0.000125 | Time: 22.4s
+Epoch 42/50 | Train Loss: 0.3615 | Val Loss: 0.3239 | Val F1: 0.8652 | LR: 0.000125 | Time: 22.2s
+Epoch 43/50 | Train Loss: 0.3619 | Val Loss: 0.3228 | Val F1: 0.8675 | LR: 0.000125 | Time: 22.0s
+Epoch 44/50 | Train Loss: 0.3586 | Val Loss: 0.3249 | Val F1: 0.8653 | LR: 0.000125 | Time: 22.2s
+Epoch 45/50 | Train Loss: 0.3589 | Val Loss: 0.3228 | Val F1: 0.8675 | LR: 0.000125 | Time: 22.0s
+Epoch 46/50 | Train Loss: 0.3576 | Val Loss: 0.3248 | Val F1: 0.8674 | LR: 0.000125 | Time: 22.4s
+Epoch 47/50 | Train Loss: 0.3511 | Val Loss: 0.3194 | Val F1: 0.8681 | LR: 0.000063 | Time: 22.4s
+Epoch 48/50 | Train Loss: 0.3499 | Val Loss: 0.3184 | Val F1: 0.8691 | LR: 0.000063 | Time: 22.4s
+Epoch 49/50 | Train Loss: 0.3488 | Val Loss: 0.3186 | Val F1: 0.8687 | LR: 0.000063 | Time: 22.2s
+Epoch 50/50 | Train Loss: 0.3486 | Val Loss: 0.3183 | Val F1: 0.8678 | LR: 0.000063 | Time: 22.4s
+
+--- CNN (Seed 3) Final Summary ---
+Training Time: 1072.71s | Val F1: 0.8691 | Test F1: 0.8508 | Test Acc: 0.8890
+Saved model to models/cnn_seed3.pt
