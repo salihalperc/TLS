@@ -1,0 +1,6 @@
+true_service,pred_service,count_seed1,true_test_support,share_of_true_class_pct,count_seed2,count_seed3,true_provider,pred_provider,true_category,pred_category
+office-365,outlook,305,7182,4.2,296,258,microsoft,microsoft,File sharing,Mail
+instagram,facebook-media,256,2776,9.2,277,269,facebook,facebook,Social,Streaming media
+google-ads,google-fonts,253,5634,4.5,223,202,google,google,Advertising,Streaming media
+google-ads,youtube,223,5634,4.0,242,213,google,google,Advertising,Streaming media
+google-ads,google-www,217,5634,3.9,328,209,google,google,Advertising,Search

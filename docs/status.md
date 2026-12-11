@@ -16,7 +16,7 @@
 - Seeds: CNN n=3, MLP n=5, RF n=1. CNN test macro-F1 0.8485 ± 0.0028.
 - CNN uses weighted CE (1/sqrt(n_c), mean 1); MLP sklearn 'balanced'; RF balanced_subsample.
 - Labels mapped to real names via datazoo encoder + servicemap.csv (count correlation r = 1.00000).
-- CNN seed-1 retrain reproduces logged run exactly (100 % test preds); train F1 0.9131.
+- CNN seed-1 retrain reproduces logged run exactly (100 % test preds); train F1 0.9131. (ARCHIVED random-split run only; not re-checked for chrono-val.)
 - Row-level parity on 26,045 matched raw test flows: build_cnn_tensor max abs diff 0.0, CNN preds 100 %; flow vectors 4.8e-7 with recovered scaler, MLP 100 % (500 flows).
 - PPI_ROUNDTRIPS = number of +1 packets directly followed by a -1 packet: matches 100 % of stored train (500k), val (200k), test (200k) flows (scaler inverted; results/demo_ppi_facts.json). PPI_LEN = payload packets in PPI, 100 %.
 - Stored IPTs are whole ms: 100 % of real-packet ipt values equal float32(log1p(integer)) in all splits; first ipt always 0. Non-first exact-zero share 48.4 % (train) / 49.0 % (test).
@@ -41,7 +41,7 @@
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
 - Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
 
-## Chronological validation rebuild (Nov 11, branch chrono-val) - AT THE GATE (step 4 of 9)
+## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 6 DONE (Dec 11), steps 7-9 open
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
   val = Sun 20211010 (datazoo VALIDATION_DATES), test = W-2021-41; seeded uniform subsets 500k/200k/200k, random_state 420;
   apps with < 500 flows on all train dates removed (datazoo, before subsampling).
@@ -54,9 +54,54 @@
 - New: scripts/eval_cnn_per_day.py, scripts/check_training_outputs.py, docs/training_commands.md (the user runs step 5).
 - Before step 5: MLP stopping rule aligned with CNN (epochs, patience_es, strict improvement), from config.yaml.
   Remaining MLP/CNN training differences listed in docs/training_commands.md; report them in step 6.
-  docs/project_report.md:83 is stale (≤ 30 epochs, patience 3); fix in step 6 from the metrics files.
+  docs/project_report.md:83 is stale (≤ 30 epochs, patience 3); fix with the report (step 6 did not edit the report).
 - Until step 6, artifacts/ and models/ are still the archived set (old class index order), so tests that combine them
-  with the new processed data or with archived files fail; this is expected and resolved in steps 6-8.
+  with the new processed data or with archived files fail; this is expected and resolved in steps 7-8.
+
+### Step 5 (Dec 10-11) and step 6 (Dec 11)
+- Step 5 run by the user at code commit 25b1b0d (`results/logs/stdout/commit.txt`); `check_training_outputs.py` passed
+  for rf, mlp, cnn, perday. Outputs committed in 1aa4737 (models/rf.joblib stays ignored). `results/logs/` is
+  NOT committed yet: scanned, no local paths / user names / hostnames (only relative paths, commit hash, device mps).
+- `scripts/verify_report_numbers.py` adapted to this run (class names from results/processed/label_map.json; logs = *.csv
+  only; CNN train F1 from cnn_seed*_metrics.json; MLP latency on seed 1 by name (before: last loop variable = seed 5);
+  CNN latency SKIPPED while models/cnn.pt is the archived model; datazoo section rewritten (old helper no longer
+  exists); new keys `cnn_per_day`, `label_order_vs_artifacts`, `metrics.*.train_time_sec`). Nothing from
+  results/archive_random_val/ is read. Also writes results/per_class_cnn.csv, results/tables/top5_confused_cnn.csv.
+- Key results (all `results/verified_numbers.json` unless noted; mean ± sample std):
+  - CNN n=3: val `metrics.cnn.val_macro_f1` 0.8726 ± 0.0030, test `metrics.cnn.test_macro_f1` 0.8565 ± 0.0050,
+    acc 0.8915 ± 0.0025, train `cnn_train_macro_f1` 0.9175 ± 0.0033, time `metrics.cnn.train_time_sec` 1,079 ± 37 s.
+  - MLP n=5: val 0.4726 ± 0.0028, test 0.4470 ± 0.0035, acc 0.5236 ± 0.0032, train `mlp_train_macro_f1`
+    0.4788 ± 0.0031, time 332 ± 21 s; epochs run 29/34/32/35/29, best 24/29/27/30/24 (`training_logs`).
+  - RF n=1: val 0.7131, test 0.6909, acc 0.7467 (`metrics.rf`); train 0.9996 and latency 30.96 ms/1k
+    (`results/rf_train_eval.json` `train_macro_f1`, `inference_cpu_1k_ms.mean_ms`); re-fit reproduces saved preds 1.0.
+  - Report uses rf_train_eval.json latency only (warm-up + mean of 3, perf_counter). train_rf.py's 258.1 ms/1k
+    (`rf_metrics.json` `inference_time_1k_sec`) is one cold call (time.time, no warm-up) right after fit.
+  - Per-day (`cnn_per_day`): macro-F1 0.79-0.87; Wed/Sat/Sun lower mainly because 7-8 absent classes are still
+    predicted (F1 0 in sklearn macro); on the 173 classes present all 7 days 0.83-0.87. Do not average into a test number.
+- MLP std printed by update_mlp_final.py is ddof=0 (0.0031); the report must use ddof=1 (0.0035). Same np.std
+  (ddof=0) in src/evaluate.py:115-127 and src/export_artifacts.py:156-164 (export_artifacts also has hardcoded
+  fallback stds 0.0002/0.0010/0.0023/0.0012): fix or retire before step 7 uses them.
+
+### Open questions after step 6
+1. Rare-class filter: counted on Mon-Sat only (`datazoo.filter_counted_on_dates`), val day not included; counting
+   Sunday too would change 0 classes (`datazoo.classes_changed_if_val_date_were_counted`). Closed, no action.
+2. MLP underfits: train 0.4788 vs val 0.4726 (0.6 pp gap), both far below CNN; early stopping triggered for all seeds.
+   Final MLP = no dropout: `FlowMLPFinal` in src/update_mlp_final.py:30-44 has no Dropout layer (src/models.py FlowMLP
+   has Dropout 0.3 and is not the final model). Turkish prints in update_mlp_final.py:81, :168 (not changed yet).
+3. CNN best epoch 50/49/48 of 50 (`cnn_metrics_json`): early stopping never triggered; val F1 still rising under LR
+   decay -> limitation (50-epoch cap), no retrain planned. Bit-exact retrain reproducibility was verified on the
+   archived run only (this file "Verified" section, docs/project_report.md:88, :104); MPS retrain not re-checked.
+4. RF best params at grid edge (max_depth 30 = largest in config.yaml rf.max_depth_grid; avg_tree_depth 30.0): limitation.
+5. Label order: same 183 classes as artifacts/label_map.json but 181/183 indices differ
+   (`label_order_vs_artifacts`) -> every artifact/fixture indexed by class must be regenerated together:
+   artifacts/label_map.json + scaler.joblib (from results/processed), models/cnn.pt = copy of models/cnn_seed1.pt
+   (fixed in advance, not chosen by test score), models/mlp.pt + models/manifest.json (scripts/update_manifest.py),
+   artifacts/sni_domains.json (scripts/build_sni_map.py; keyed by name, regenerate for provenance),
+   results/fixtures/parity_500.npz + results/preprocessing_parity.json (scripts/check_preprocessing_parity.py),
+   results/demo_ppi_facts.json (scripts/check_demo_ppi_facts.py), demo fixtures, tests (tests/test_artifacts.py,
+   demo/tests/*), README results table (scripts/update_readme_results.py), results/tables + figures
+   (scripts/regenerate_outputs.py). Then re-run verify_report_numbers.py for CNN latency.
+6. Commit results/logs/ (proposed: yes, no private data found) - awaiting the user's decision.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

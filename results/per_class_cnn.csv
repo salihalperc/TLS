@@ -1,0 +1,184 @@
+class_index,service_name,category_name,train_support,test_support,precision,recall,f1_score
+0,3dsecure,Other services and APIs,379,85,0.4341,0.6588,0.5234
+1,accuweather,Weather services,3509,1129,0.9829,0.9655,0.9741
+2,adobe-ads,Advertising,1954,640,0.7747,0.7953,0.7849
+3,adobe-analytics,Analytics & Telemetry,293,144,0.9448,0.9514,0.9481
+4,adobe-authentication,Authentication services,919,421,0.9627,0.981,0.9718
+5,adobe-cloud,File sharing,866,386,0.9258,0.9378,0.9318
+6,adobe-notifications,Notification services,709,292,0.9597,0.9795,0.9695
+7,adobe-updater,Software updates,570,222,0.8208,0.8874,0.8528
+8,airbank-ib,Internet banking,360,166,0.7225,0.753,0.7375
+9,alza-bnr,Advertising,872,390,0.8333,0.8846,0.8582
+10,alza-cdn,Streaming media,450,223,0.5978,0.7399,0.6613
+11,alza-logapi,Analytics & Telemetry,319,147,0.676,0.8231,0.7423
+12,alza-signalr,Other services and APIs,544,208,0.8369,0.9375,0.8844
+13,alza-webapi,Other services and APIs,571,173,0.5257,0.8266,0.6427
+14,amazon-advertising,Advertising,2283,910,0.7515,0.8505,0.7979
+15,amazon-alexa,Virtual assistant,130,42,0.5517,0.7619,0.64
+16,amazon-prime,Streaming media,257,190,0.6836,0.6368,0.6594
+17,apple-icloud,File sharing,675,236,0.8745,0.9153,0.8944
+18,apple-itunes,Music,10670,3760,0.9819,0.9662,0.974
+19,apple-location,Other services and APIs,3786,1332,0.9274,0.9212,0.9243
+20,apple-ocsp,Other services and APIs,494,199,0.7642,0.8141,0.7883
+21,apple-pancake,Other services and APIs,730,270,0.947,0.9926,0.9693
+22,apple-updates,Software updates,3818,1212,0.9424,0.9455,0.944
+23,apple-weather,Weather services,1845,685,0.8442,0.9416,0.8903
+24,appnexus,Advertising,16238,6023,0.9467,0.9676,0.9571
+25,aukro-backend,Other services and APIs,264,150,0.8819,0.8467,0.8639
+26,autodesk,Other services and APIs,5681,2373,0.9941,0.992,0.993
+27,avast,Antivirus,4937,2280,0.8801,0.8754,0.8777
+28,bing,Search,5828,2425,0.9452,0.9386,0.9419
+29,bitdefender-gravityzone,Antivirus,3145,1294,0.9832,0.9954,0.9892
+30,bitdefender-nimbus,Antivirus,740,383,0.9244,0.9582,0.941
+31,booking-com,Information systems,299,234,0.7368,0.5983,0.6604
+32,cesnet-filesender,File sharing,265,135,0.9429,0.7333,0.825
+33,cesnet-gerrit,Information systems,429,81,0.9487,0.9136,0.9308
+34,cesnet-kalendar,Mail,162,137,0.9083,0.7956,0.8482
+35,cesnet-login,Authentication services,408,50,0.8163,0.8,0.8081
+36,cesnet-nerd,Information systems,305,148,0.9932,0.9797,0.9864
+37,cesnet-perun,Information systems,56,18,0.9412,0.8889,0.9143
+38,chmi,Weather services,1966,919,0.9845,0.9695,0.977
+39,chrome-remotedesktop,Remote desktop,425,186,0.4948,0.7688,0.6021
+40,csas-webchat,Other services and APIs,432,201,0.9231,0.9552,0.9389
+41,ctu-felmail,Mail,317,153,0.7095,0.8301,0.7651
+42,ctu-idp2,Authentication services,492,190,0.6719,0.8947,0.7675
+43,ctu-kos,Information systems,332,108,0.6099,0.7963,0.6908
+44,ctu-matrix,Instant messaging,466,137,0.9855,0.9927,0.9891
+45,datova-schranka,Other services and APIs,511,275,0.9217,0.9418,0.9317
+46,discord,Instant messaging,2368,988,0.8795,0.6498,0.7474
+47,dns-doh,Other services and APIs,1655,640,0.8063,0.7219,0.7617
+48,docker-auth,Authentication services,703,412,0.9976,0.9927,0.9951
+49,docker-registry,Streaming media,1077,567,0.9877,0.9947,0.9912
+50,dopravniinfo-api,Other services and APIs,935,539,0.7684,0.8924,0.8258
+51,dropbox,File sharing,6638,2643,0.9446,0.9417,0.9432
+52,duckduckgo,Search,549,273,0.6751,0.8828,0.7651
+53,ea-games,Games,1592,840,0.9245,0.9179,0.9211
+54,edge-ntp,Other services and APIs,968,502,0.9145,0.8944,0.9043
+55,ekasa,Other services and APIs,277,186,0.9531,0.9839,0.9683
+56,eset-edf,Antivirus,3832,1740,0.9931,0.9914,0.9922
+57,eset-edtd,Antivirus,1391,604,0.995,0.9901,0.9925
+58,eset-epns,Notification services,529,273,1.0,0.9963,0.9982
+59,eset-esa,Authentication services,556,268,0.9889,0.9963,0.9926
+60,eset-ts,Antivirus,1706,736,0.9956,0.9226,0.9577
+61,facebook-graph,Other services and APIs,13216,3632,0.8879,0.8962,0.892
+62,facebook-media,Streaming media,7347,2119,0.7658,0.7886,0.777
+63,facebook-messenger,Instant messaging,6878,1659,0.9602,0.9747,0.9674
+64,facebook-web,Social,4506,1184,0.7655,0.761,0.7632
+65,fio-ib,Internet banking,547,241,0.8354,0.8216,0.8285
+66,firefox-accounts,Other services and APIs,767,316,0.9621,0.9652,0.9637
+67,firefox-settings,Analytics & Telemetry,1015,492,0.9409,0.939,0.94
+68,font-awesome,Streaming media,759,263,0.4355,0.8859,0.584
+69,gfe-events,Analytics & Telemetry,918,293,0.9633,0.9863,0.9747
+70,gfe-services,Other services and APIs,1043,491,0.9706,0.9409,0.9555
+71,github,File sharing,1173,330,0.7725,0.8333,0.8017
+72,gitlab,File sharing,381,107,0.7094,0.7757,0.7411
+73,gmail,Mail,297,117,0.6693,0.7265,0.6967
+74,google-ads,Advertising,12130,5634,0.867,0.7599,0.8099
+75,google-authentication,Authentication services,2053,999,0.6137,0.7077,0.6574
+76,google-connectivity,Analytics & Telemetry,2467,1187,0.916,0.9368,0.9263
+77,google-drive,File sharing,817,481,0.7153,0.6528,0.6826
+78,google-fonts,Streaming media,2373,1319,0.5516,0.8476,0.6683
+79,google-hangouts,Videoconferencing,1633,768,0.9003,0.7878,0.8403
+80,google-play,Other services and APIs,6140,2881,0.8309,0.7418,0.7838
+81,google-safebrowsing,Antivirus,3296,1531,0.8821,0.8308,0.8557
+82,google-services,Other services and APIs,1846,848,0.5648,0.7807,0.6554
+83,google-translate,Other services and APIs,844,419,0.6437,0.7804,0.7055
+84,google-userlocation,Other services and APIs,650,350,0.9178,0.9257,0.9218
+85,google-www,Search,11208,5064,0.8654,0.8383,0.8516
+86,grammarly,Other services and APIs,3200,1607,0.9246,0.962,0.943
+87,hicloud-connectivity,Analytics & Telemetry,504,133,0.7485,0.9624,0.8421
+88,hicloud-logservice,Analytics & Telemetry,255,91,0.967,0.967,0.967
+89,instagram,Social,9973,2776,0.8799,0.8447,0.862
+90,kaspersky,Antivirus,3466,1431,0.9503,0.9623,0.9563
+91,katastr-nahlizeni,Information systems,66,24,0.5455,0.75,0.6316
+92,kb-ib,Internet banking,202,66,0.9091,0.9091,0.9091
+93,king-games,Games,1986,1100,0.9377,0.9436,0.9406
+94,loggly,Analytics & Telemetry,1327,461,0.8992,0.9284,0.9136
+95,malwarebytes-telemetry,Antivirus,1449,710,0.9971,0.9662,0.9814
+96,mapscz,Other services and APIs,8007,3230,0.9076,0.7876,0.8434
+97,mcafee-ccs,Antivirus,920,393,0.9566,0.9542,0.9554
+98,mcafee-gti,Antivirus,1613,788,0.9409,0.9695,0.955
+99,mcafee-realprotect,Antivirus,252,137,0.9504,0.9781,0.964
+100,microsoft-authentication,Authentication services,11002,4923,0.9484,0.9628,0.9555
+101,microsoft-defender,Antivirus,7454,3242,0.9845,0.9769,0.9806
+102,microsoft-diagnostic,Analytics & Telemetry,13867,6473,0.9958,0.992,0.9939
+103,microsoft-notes,Analytics & Telemetry,363,168,0.9492,1.0,0.9739
+104,microsoft-onedrive,File sharing,5486,2094,0.9798,0.9475,0.9633
+105,microsoft-push,Notification services,4928,1931,0.9655,0.985,0.9751
+106,microsoft-settings,Analytics & Telemetry,11099,5728,0.9791,0.9909,0.985
+107,microsoft-update,Software updates,16129,6535,0.9911,0.9849,0.9879
+108,microsoft-weather,Weather services,926,315,0.9716,0.9778,0.9747
+109,mlp-search,Search,340,176,0.8988,0.858,0.8779
+110,moneta-ib,Internet banking,130,14,0.625,0.7143,0.6667
+111,moodle,Information systems,993,466,0.6887,0.7597,0.7224
+112,mozilla-location,Other services and APIs,774,439,0.9449,0.9772,0.9608
+113,mozilla-push,Notification services,1155,324,0.9125,0.966,0.9385
+114,mozilla-telemetry,Analytics & Telemetry,1322,585,0.918,0.9573,0.9372
+115,mozilla-token,Other services and APIs,470,191,0.933,0.9476,0.9403
+116,ndk,Information systems,1097,609,0.8397,0.8604,0.85
+117,netflix,Streaming media,656,129,0.4472,0.6899,0.5427
+118,npm-registry,Streaming media,415,185,0.8397,0.5946,0.6962
+119,o2tv,Streaming media,6134,2854,0.9627,0.9597,0.9612
+120,obalkyknih,Streaming media,621,297,0.8878,0.9327,0.9097
+121,office-365,File sharing,17630,7182,0.9118,0.8144,0.8603
+122,opera-autoupdate,Software updates,682,158,0.9455,0.9873,0.9659
+123,opera-notifications,Notification services,485,86,0.8557,0.9651,0.9071
+124,opera-oauth2,Authentication services,114,26,0.9615,0.9615,0.9615
+125,opera-sitecheck,Antivirus,584,133,0.7852,0.8797,0.8298
+126,opera-speeddial,Other services and APIs,512,117,0.8411,0.7692,0.8036
+127,opera-weather,Weather services,617,124,0.9339,0.9113,0.9224
+128,outlook,Mail,14924,5667,0.9131,0.9285,0.9207
+129,owncloud,File sharing,459,220,0.7835,0.9045,0.8397
+130,pubmatic,Advertising,8236,2865,0.9114,0.9403,0.9256
+131,r2d2,Advertising,1018,457,0.8498,0.9037,0.8759
+132,rb-ib,Internet banking,547,244,0.8918,0.8443,0.8674
+133,riot-games,Games,1276,511,0.8565,0.7476,0.7983
+134,rozhlas-api,Other services and APIs,1110,414,0.9658,0.9541,0.9599
+135,rubiconproject,Advertising,9538,3640,0.9615,0.9538,0.9577
+136,salesforce,Information systems,868,432,0.7638,0.831,0.796
+137,seznam-authentication,Authentication services,7691,3078,0.9181,0.9064,0.9122
+138,seznam-email,Mail,5126,2040,0.9695,0.9505,0.9599
+139,seznam-media,Streaming media,16453,6864,0.9023,0.7966,0.8462
+140,seznam-notifications,Notification services,2748,1061,0.9379,0.968,0.9527
+141,seznam-search,Search,895,353,0.8889,0.8159,0.8508
+142,seznam-ssp,Advertising,5740,2517,0.8663,0.8109,0.8377
+143,signageos,Other services and APIs,380,67,0.7442,0.9552,0.8366
+144,skype,Videoconferencing,11270,3681,0.8913,0.8862,0.8887
+145,slack,Instant messaging,446,186,0.7254,0.7527,0.7388
+146,snapchat,Social,8051,3529,0.8733,0.8827,0.878
+147,soundcloud,Music,492,209,0.8734,0.9569,0.9132
+148,spotify,Music,8341,3109,0.8245,0.8752,0.8491
+149,steam,Games,1509,561,0.6945,0.697,0.6957
+150,sukl-api,Other services and APIs,836,474,0.9915,0.9873,0.9894
+151,sukl-auth,Authentication services,304,165,1.0,1.0,1.0
+152,sukl-erecept,Other services and APIs,1037,409,0.9777,0.9658,0.9717
+153,super-media,Streaming media,1054,398,0.5387,0.9095,0.6766
+154,teams,Videoconferencing,10719,4821,0.8818,0.8758,0.8788
+155,teamviewer-client,Remote desktop,385,159,0.9245,0.9245,0.9245
+156,the-weather-channel,Weather services,443,183,0.726,0.8251,0.7724
+157,thunderbird-telemetry,Analytics & Telemetry,778,398,0.9604,0.9749,0.9676
+158,tiktok,Social,11298,4417,0.8715,0.8707,0.8711
+159,tinder,Social,786,325,0.7735,0.8615,0.8151
+160,twitch,Streaming media,3917,1468,0.9,0.8031,0.8488
+161,twitter,Social,8197,2391,0.8615,0.9005,0.8806
+162,ulozto,File sharing,463,197,0.7926,0.8731,0.8309
+163,unity-games,Games,1182,532,0.8203,0.8496,0.8347
+164,unpkg,Streaming media,708,299,0.6429,0.6321,0.6374
+165,uschovna,File sharing,564,146,0.6854,0.8356,0.7531
+166,uzis-api,Other services and APIs,1201,191,0.9947,0.9738,0.9841
+167,uzis-ocko,Information systems,379,146,0.5955,0.726,0.6543
+168,uzis-plf,Information systems,76,31,0.4483,0.4194,0.4333
+169,vimeo,Streaming media,1162,114,0.5638,0.7368,0.6388
+170,visualstudio-insights,Analytics & Telemetry,666,359,0.9022,0.9248,0.9133
+171,vmware-vcsa,Other services and APIs,1214,564,0.9822,0.9787,0.9805
+172,vsb-sso,Authentication services,839,253,0.7774,0.8972,0.833
+173,vscode-update,Software updates,121,44,0.7455,0.9318,0.8283
+174,vse-insis,Information systems,1018,477,0.742,0.826,0.7817
+175,vzp-api,Other services and APIs,855,174,1.0,0.9713,0.9854
+176,webex,Videoconferencing,666,252,0.8178,0.873,0.8445
+177,whatsapp,Instant messaging,2099,492,0.7085,0.7805,0.7427
+178,xbox-live,Games,1879,790,0.8596,0.8911,0.8751
+179,yahoo-mail,Mail,515,85,0.7407,0.9412,0.829
+180,youtube,Streaming media,7204,3295,0.727,0.7347,0.7309
+181,zoom,Videoconferencing,1090,416,0.7872,0.8894,0.8352
+182,zotero,Other services and APIs,241,81,0.75,0.963,0.8432
