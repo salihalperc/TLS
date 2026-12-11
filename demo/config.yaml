@@ -1,8 +1,10 @@
 # Demo configuration (docs/demo_design.md). Only the keys used so far (M1-M3) are listed.
 flows:
   n_packets: 30            # payload packets per flow for the CNN; must equal artifacts/ppi_config.json seq_len
-  idle_timeout_s: 285      # just above the largest in-PPI gap in train/val/test (284,793 ms, train;
-                           # results/demo_ppi_facts.json). The design's 30 s would split 1,960 train / 978 test flows.
+  idle_timeout_s: 300      # above the largest in-PPI gap in train/val/test (299,906 ms, train;
+                           # results/demo_ppi_facts.json -> max_ipt_ms_all_splits). 300 s equals the CESNET 300 s
+                           # active timeout (active_timeout_s below), so the idle timeout can no longer end a flow
+                           # before the active limit. The design's 30 s would split 2,038 train / 882 test flows.
   quiet_trigger_s: 5       # <30-payload-packet flow quiet this long -> provisional CNN prediction (flow stays open)
   ipt_rounding: floor      # floor | round | floor_timestamps. Stored IPTs are whole ms; WHICH rule the exporter used
                            # is unverified: ipfixprobe PSTATS keeps us timestamps; the ms conversion happened in CESNET's

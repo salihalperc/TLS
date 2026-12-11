@@ -86,10 +86,10 @@ def export_artifacts_and_models(config_path: str = "config.yaml") -> None:
     
     # Random Forest Metrikleri
     rf_metrics_path = os.path.join(pred_dir, "rf_metrics.json")
-    rf_metrics = {"test_macro_f1": 0.6908, "test_accuracy": 0.7472}
-    if os.path.exists(rf_metrics_path):
-        with open(rf_metrics_path, "r", encoding="utf-8") as f:
-            rf_metrics = json.load(f)
+    if not os.path.exists(rf_metrics_path):
+        raise FileNotFoundError(f"{rf_metrics_path} missing: run src/train_rf.py first (no fallback values)")
+    with open(rf_metrics_path, "r", encoding="utf-8") as f:
+        rf_metrics = json.load(f)
 
     # MLP Checkpoint
     mlp_state = {
@@ -129,10 +129,19 @@ def export_artifacts_and_models(config_path: str = "config.yaml") -> None:
                 cnn_test_f1s.append(m["test_macro_f1"])
                 cnn_accs.append(m["test_accuracy"])
 
-    try:
-        cz_version = importlib.metadata.version("cesnet-datazoo")
-    except Exception:
-        cz_version = "0.4.0"
+    cz_version = importlib.metadata.version("cesnet-datazoo")   # raises if not installed (no fallback)
+
+    def mean_std(values, what):
+        """Mean and sample std (ddof=1) over seeds; raises if fewer than 2 seeds were found."""
+        if len(values) < 2:
+            raise ValueError(f"{what}: need metrics files for >= 2 seeds in {pred_dir}, found {len(values)} "
+                             f"(no fallback values)")
+        return float(np.mean(values)), float(np.std(values, ddof=1))
+
+    mlp_f1_m, mlp_f1_s = mean_std(mlp_test_f1s, "MLP test macro-F1")
+    mlp_acc_m, mlp_acc_s = mean_std(mlp_accs, "MLP test accuracy")
+    cnn_f1_m, cnn_f1_s = mean_std(cnn_test_f1s, "CNN test macro-F1")
+    cnn_acc_m, cnn_acc_s = mean_std(cnn_accs, "CNN test accuracy")
 
     # SHA-256 Hashes of Artifacts
     artifact_files = ["scaler.joblib", "feature_order.json", "ppi_config.json", "label_map.json"]
@@ -152,16 +161,16 @@ def export_artifacts_and_models(config_path: str = "config.yaml") -> None:
                 "test_accuracy": float(rf_metrics["test_accuracy"])
             },
             "mlp": {
-                "test_macro_f1_mean": float(np.mean(mlp_test_f1s)) if mlp_test_f1s else 0.4068,
-                "test_macro_f1_std": float(np.std(mlp_test_f1s)) if mlp_test_f1s else 0.0002,
-                "test_accuracy_mean": float(np.mean(mlp_accs)) if mlp_accs else 0.5231,
-                "test_accuracy_std": float(np.std(mlp_accs)) if mlp_accs else 0.0010
+                "test_macro_f1_mean": mlp_f1_m,
+                "test_macro_f1_std": mlp_f1_s,
+                "test_accuracy_mean": mlp_acc_m,
+                "test_accuracy_std": mlp_acc_s
             },
             "1d_cnn": {
-                "test_macro_f1_mean": float(np.mean(cnn_test_f1s)) if cnn_test_f1s else 0.8485,
-                "test_macro_f1_std": float(np.std(cnn_test_f1s)) if cnn_test_f1s else 0.0023,
-                "test_accuracy_mean": float(np.mean(cnn_accs)) if cnn_accs else 0.8900,
-                "test_accuracy_std": float(np.std(cnn_accs)) if cnn_accs else 0.0012
+                "test_macro_f1_mean": cnn_f1_m,
+                "test_macro_f1_std": cnn_f1_s,
+                "test_accuracy_mean": cnn_acc_m,
+                "test_accuracy_std": cnn_acc_s
             }
         },
         "artifact_sha256_hashes": hashes

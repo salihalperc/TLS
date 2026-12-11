@@ -41,7 +41,7 @@
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
 - Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
 
-## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 6 DONE (Dec 11), steps 7-9 open
+## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 7 DONE (Dec 11), steps 8-9 open
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
   val = Sun 20211010 (datazoo VALIDATION_DATES), test = W-2021-41; seeded uniform subsets 500k/200k/200k, random_state 420;
   apps with < 500 flows on all train dates removed (datazoo, before subsampling).
@@ -81,6 +81,47 @@
 - MLP std printed by update_mlp_final.py is ddof=0 (0.0031); the report must use ddof=1 (0.0035). Same np.std
   (ddof=0) in src/evaluate.py:115-127 and src/export_artifacts.py:156-164 (export_artifacts also has hardcoded
   fallback stds 0.0002/0.0010/0.0023/0.0012): fix or retire before step 7 uses them.
+
+### Step 7 (Dec 11): artifacts, models, manifest, outputs
+- Sample std (ddof=1) everywhere a mean ± std over seeds is printed/stored: src/update_mlp_final.py, src/evaluate.py,
+  src/export_artifacts.py (hardcoded fallback means/stds, RF metrics and datazoo version removed: missing input
+  raises). Turkish prints/comments translated in update_mlp_final.py, train_rf.py, config.yaml (text only).
+  Still Turkish (not in scope): docstrings/comments/prints in src/export_artifacts.py, src/evaluate.py,
+  src/build_label_map.py, src/preprocess.py:107.
+- LEGACY, do not run: src/export_artifacts.py (overwrites models/cnn.pt + mlp.pt with config-only dicts, re-fits the
+  scaler on already-scaled X_flow, writes the manifest), src/build_label_map.py (old label_map format with app_code),
+  src/evaluate.py (MLP seeds 1-3 only, "300 trees", hardcoded param counts, reads missing mlp_seed1_log.csv).
+  Superseded by scripts/update_manifest.py and scripts/regenerate_outputs.py. Retire or fix in step 8.
+- artifacts/label_map.json, scaler.joblib := results/processed copies (SHA-256 02080f8f..., 1608b0b6...; was 0a6b6233...,
+  3629d81b...). Scaler reproduces stored train X_flow exactly (max abs diff 0.0). feature_order.json / ppi_config.json
+  unchanged: they describe build_flow_vector / build_cnn_tensor, which are identical to commit 53e2bb7 (AST check).
+  New label_map has no app_code field (only read via .get fallbacks). `label_order_vs_artifacts.same_order`: true.
+- models/cnn.pt := models/cnn_seed1.pt (pre-fixed demo choice); models/mlp.pt from MLP seed 1 (scripts/update_manifest.py,
+  num_classes/in_features now read from meta.json; stale notes "99.54 %", "seed 1 retrain" replaced by values from files).
+  CPU reload: MLP 1.0, CNN 0.999995 = 1 of 200,000 test flows (row 170203: top-2 softmax 0.2081475 vs 0.2081473, exact
+  tie; trained on mps) -> results/preprocessing_parity.json `model_parity`. Exact CNN 1.0 claims no longer hold.
+- artifacts/sni_domains.json rebuilt: byte-identical (keyed by name; 791/803 patterns map to training classes).
+- scripts/check_preprocessing_parity.py rewritten for the reproducible build (datazoo test split = stored rows 1:1;
+  no row matching, no scaler recovery, does NOT write artifacts/): all 200,000 test rows: PPI and flow vector max abs
+  diff 0.0, labels identical. Fixture results/fixtures/parity_500.npz = seeded random 500 rows (random_state 420).
+- results/demo_ppi_facts.json: max in-PPI gap 299,906 ms (train), 172,894 (val), 291,511 (test). demo/config.yaml
+  idle_timeout_s 285 -> 300 (user decision; = CESNET 300 s active timeout). docs/demo_design.md §4/§15 still say
+  30 s / 285 s -> fix in step 9.
+- NEW demo finding: 780 train / 300 val / 272 test stored flows have a PPI span > 300 s (max 317-318 s), so the demo's
+  active_timeout_s 300 splits them. Fixture row 450 (305.8 s) fails demo/tests/test_dataset_parity.py
+  test_packet_path_reproduces_stored_tensor_all_ipt_modes (+ dependent CNN test). Not fixed (demo code / design
+  decision for step 9): e.g. active timeout > 318 s in the assembler, or document the split.
+- demo/server.py:68-69 reads verified_numbers key cnn_seed1_retrain_vs_logged (archived run) -> KeyError,
+  demo/tests/test_server.py test_rest_and_websocket FAILS. Fix in step 9 (demo code).
+- verify_report_numbers.py: CNN latency on models/cnn.pt 201.9 ms/1k, MLP 0.72 ms/1k (3 runs + 1 warm-up, 8 torch
+  threads, `inference_cpu_1k`); RF 30.96 ms/1k (rf_train_eval.json, 3 runs, n_jobs 4). Latency varies run to run.
+- regenerate_outputs.py adapted (CNN train F1 / train time from verified_numbers, labels from meta, run_details split
+  description from config, no archived inputs); wrote run_details.json, tables/table2, table3, 5 figures.
+- Tests (Dec 11): test_artifacts 8/8, test_fit_on_train 6/6, demo: capture 9/9, flows 17/17, inference 2/2,
+  leakage 4/4, pipeline 3/3, sources 3/3, tls_sni 7/7, pcap_parity 1/3 + 2 SKIP (own-traffic pcap missing),
+  dataset_parity 5/7 FAIL (active timeout, above), server 1/2 FAIL (KeyError, above).
+- Stale claims left for step 8: docs/project_report.md:83 (≤ 30 epochs, patience 3), :88 and :104 (CNN retrain exact,
+  archived run), README.md:74 (archived training times), docs/demo_design.md:8 (100 % CNN parity, archived model).
 
 ### Open questions after step 6
 1. Rare-class filter: counted on Mon-Sat only (`datazoo.filter_counted_on_dates`), val day not included; counting

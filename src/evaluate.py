@@ -112,19 +112,19 @@ def evaluate_all() -> None:
         },
         {
             "Model": "MLP (Flow Stats)",
-            "Val Macro-F1": f"{np.mean(mlp_val_f1s):.4f} ± {np.std(mlp_val_f1s):.4f}",
-            "Test Macro-F1": f"{np.mean(mlp_test_f1s):.4f} ± {np.std(mlp_test_f1s):.4f}",
-            "Test Accuracy": f"{np.mean(mlp_accs):.4f} ± {np.std(mlp_accs):.4f}",
-            "Test Weighted-F1": f"{np.mean(mlp_wf1s):.4f} ± {np.std(mlp_wf1s):.4f}",
+            "Val Macro-F1": f"{np.mean(mlp_val_f1s):.4f} ± {np.std(mlp_val_f1s, ddof=1):.4f}",
+            "Test Macro-F1": f"{np.mean(mlp_test_f1s):.4f} ± {np.std(mlp_test_f1s, ddof=1):.4f}",
+            "Test Accuracy": f"{np.mean(mlp_accs):.4f} ± {np.std(mlp_accs, ddof=1):.4f}",
+            "Test Weighted-F1": f"{np.mean(mlp_wf1s):.4f} ± {np.std(mlp_wf1s, ddof=1):.4f}",
             "Train Time (s)": f"{np.mean(mlp_times):.1f}",
             "Parameters / Config": "57,015"
         },
         {
             "Model": "1D-CNN (Packet Seq)",
-            "Val Macro-F1": f"{np.mean(cnn_val_f1s):.4f} ± {np.std(cnn_val_f1s):.4f}",
-            "Test Macro-F1": f"{np.mean(cnn_test_f1s):.4f} ± {np.std(cnn_test_f1s):.4f}",
-            "Test Accuracy": f"{np.mean(cnn_accs):.4f} ± {np.std(cnn_accs):.4f}",
-            "Test Weighted-F1": f"{np.mean(cnn_wf1s):.4f} ± {np.std(cnn_wf1s):.4f}",
+            "Val Macro-F1": f"{np.mean(cnn_val_f1s):.4f} ± {np.std(cnn_val_f1s, ddof=1):.4f}",
+            "Test Macro-F1": f"{np.mean(cnn_test_f1s):.4f} ± {np.std(cnn_test_f1s, ddof=1):.4f}",
+            "Test Accuracy": f"{np.mean(cnn_accs):.4f} ± {np.std(cnn_accs, ddof=1):.4f}",
+            "Test Weighted-F1": f"{np.mean(cnn_wf1s):.4f} ± {np.std(cnn_wf1s, ddof=1):.4f}",
             "Train Time (s)": f"{np.mean(cnn_times):.1f}",
             "Parameters / Config": "115,383"
         }

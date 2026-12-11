@@ -78,7 +78,7 @@ def update_mlp_final(config_path: str = "config.yaml"):
 
     mlp_test_f1s, mlp_accs = [], []
 
-    print("Güncellenmiş MLP (No Dropout) 5 Seed İle Eğitiliyor...")
+    print("Training the final MLP (no dropout) with 5 seeds...")
 
     for seed in range(1, 6):
         torch.manual_seed(seed)
@@ -165,7 +165,7 @@ def update_mlp_final(config_path: str = "config.yaml"):
 
         print(f"  ✔ Seed {seed} -> Val Macro-F1: {best_val_f1:.4f} | Test Macro-F1: {test_f1:.4f}")
 
-    print(f"\n✅ 5-Seed Güncellemesi Tamamlandı! Ortalama Test Macro-F1: {np.mean(mlp_test_f1s):.4f} ± {np.std(mlp_test_f1s):.4f}")
+    print(f"\n✅ 5-seed run finished. Mean test macro-F1: {np.mean(mlp_test_f1s):.4f} ± {np.std(mlp_test_f1s, ddof=1):.4f} (sample std)")
 
 
 if __name__ == "__main__":

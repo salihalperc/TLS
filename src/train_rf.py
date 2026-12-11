@@ -36,7 +36,7 @@ def train_random_forest(config_path: str = "config.yaml") -> None:
     val_data = np.load(os.path.join(processed_dir, "val_data.npz"))
     test_data = np.load(os.path.join(processed_dir, "test_data.npz"))
 
-    # float32 tipinde tutarak bellek tasarrufu sağlıyoruz
+    # keep float32 to save memory
     X_train, y_train = train_data["X_flow"].astype(np.float32), train_data["y"]
     X_val, y_val = val_data["X_flow"].astype(np.float32), val_data["y"]
     X_test, y_test = test_data["X_flow"].astype(np.float32), test_data["y"]
@@ -60,7 +60,7 @@ def train_random_forest(config_path: str = "config.yaml") -> None:
                 max_depth=max_depth,
                 min_samples_leaf=min_samples_leaf,
                 class_weight="balanced_subsample",
-                n_jobs=4,  # İşlemci/RAM aşırı yüklenmesini önlemek için 4 iş parçacığı
+                n_jobs=4,  # 4 workers to avoid overloading CPU/RAM
                 random_state=seed
             )
             rf.fit(X_train, y_train)

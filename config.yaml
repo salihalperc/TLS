@@ -29,8 +29,8 @@ seeds: [1, 2, 3]
 
 # Model & training settings (used in later milestones)
 rf:
-  n_estimators: 100            # 300 yerine 100 ağaç (RAM kullanımını 1/3'e düşürür)
-  max_depth_grid: [20, 30]     # Sınırsız (None) derinlik RAM'i patlatır, sınır koyuyoruz
+  n_estimators: 100            # 100 trees instead of 300 (cuts RAM use to 1/3)
+  max_depth_grid: [20, 30]     # unlimited depth (None) exhausts RAM, so depth is capped
   min_samples_leaf_grid: [1, 5]
 
 nn:

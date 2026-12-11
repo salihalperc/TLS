@@ -166,7 +166,7 @@ def main(with_datazoo: bool):
         t = []
         for _ in range(runs):
             t0 = time.perf_counter(); fn(); t.append((time.perf_counter() - t0) * 1000)
-        return {"mean_ms": float(np.mean(t)), "runs_ms": t}
+        return {"mean_ms": float(np.mean(t)), "runs_ms": t, "n_runs": runs, "warm_up_runs": 1}
     x_flow = torch.tensor(Xte[:1000], dtype=torch.float32)
     x_ppi = torch.tensor(np.load(f"{P}/test_data.npz")["X_ppi"][:1000], dtype=torch.float32)
     import hashlib
@@ -270,7 +270,7 @@ def main(with_datazoo: bool):
         out["label_order_vs_artifacts"] = {
             "artifacts_label_map_classes": len(an), "same_class_set": set(an) == set(bn), "same_order": an == bn,
             "indices_with_different_class": int(sum(a != b for a, b in zip(an, bn))),
-            "note": "artifacts/ still holds the archived run's files until they are regenerated from this build",
+            "note": "artifacts/label_map.json must equal results/processed/label_map.json (same build)",
         }
 
     # ---------------- 10. environment ----------------

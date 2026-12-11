@@ -1,0 +1,38 @@
+{
+  "method": "datazoo test split rebuilt with config.yaml (src/data.py); raw row i = stored row i",
+  "n_rows": 200000,
+  "load_time_s": 5.8,
+  "labels_identical": true,
+  "ppi_parity": {
+    "n_flows": 200000,
+    "max_abs_diff_per_channel": {
+      "ipt": 0.0,
+      "direction": 0.0,
+      "size": 0.0
+    }
+  },
+  "flow_parity": {
+    "n_flows": 200000,
+    "max_abs_diff_vs_stored_X_flow": 0.0,
+    "scaler": "artifacts/scaler.joblib (fitted on train by src/preprocess.py)"
+  },
+  "model_parity": {
+    "cnn_model": "models/cnn.pt (tag cnn_seed1, trained on mps)",
+    "cnn_pred_agreement": 0.999995,
+    "cnn_rows_differing": [
+      170203
+    ],
+    "mlp_model": "models/mlp.pt (seed 1)",
+    "mlp_pred_agreement": 1.0,
+    "mlp_rows_differing": [],
+    "note": "CPU inference vs predictions saved during training (device in results/predictions/*_metrics.json)"
+  },
+  "fixture": {
+    "path": "results/fixtures/parity_500.npz",
+    "n": 500,
+    "selection": "numpy default_rng(config.yaml data.random_state).choice, sorted",
+    "cnn_agreement_on_fixture": 1.0,
+    "mlp_agreement_on_fixture": 1.0
+  },
+  "total_time_s": 42.0
+}

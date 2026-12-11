@@ -291,15 +291,26 @@
   },
   "inference_cpu_1k": {
     "mlp_final_seed1": {
-      "mean_ms": 0.8175140004217004,
+      "mean_ms": 0.7215556652226951,
       "runs_ms": [
-        1.2807920011255192,
-        0.6498749989987118,
-        0.5218750011408702
-      ]
+        0.6772919987270143,
+        0.898457998118829,
+        0.588916998822242
+      ],
+      "n_runs": 3,
+      "warm_up_runs": 1
     },
-    "cnn_PacketCNN1D": null,
-    "cnn_weights": "SKIPPED: models/cnn.pt is not this run's cnn_seed1.pt (archived model); re-run after it is replaced",
+    "cnn_PacketCNN1D": {
+      "mean_ms": 201.87336166903455,
+      "runs_ms": [
+        195.29366700226092,
+        205.85895900148898,
+        204.46745900335372
+      ],
+      "n_runs": 3,
+      "warm_up_runs": 1
+    },
+    "cnn_weights": "models/cnn.pt (= models/cnn_seed1.pt)",
     "torch_threads": 8,
     "note": "RF latency is measured in scripts/rf_train_eval.py on the re-fitted RF."
   },
@@ -734,9 +745,9 @@
   "label_order_vs_artifacts": {
     "artifacts_label_map_classes": 183,
     "same_class_set": true,
-    "same_order": false,
-    "indices_with_different_class": 181,
-    "note": "artifacts/ still holds the archived run's files until they are regenerated from this build"
+    "same_order": true,
+    "indices_with_different_class": 0,
+    "note": "artifacts/label_map.json must equal results/processed/label_map.json (same build)"
   },
   "environment": {
     "cpu": "Apple M2",
