@@ -1,0 +1,16 @@
+{
+  "model_name": "CNN",
+  "seed": 2,
+  "num_params": 115383,
+  "train_time_sec": 1045.0035181045532,
+  "inference_time_1k_sec": 0.10347795486450195,
+  "train_macro_f1": 0.9183036023016047,
+  "epochs_run": 50,
+  "best_val_epoch": 49,
+  "evaluated_weights": "best validation macro-F1 epoch (deep-copied state_dict)",
+  "device": "mps",
+  "val_macro_f1": 0.8746605748147409,
+  "test_macro_f1": 0.8587750103723851,
+  "test_accuracy": 0.89172,
+  "test_weighted_f1": 0.8925927670014906
+}
