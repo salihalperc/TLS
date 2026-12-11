@@ -7,7 +7,11 @@ MLP checkpoints), and writes:
   results/tables/table3_per_class_f1.csv (Service_Name column re-labelled)
   results/tables/top5_confused_cnn.csv
 Nothing is hardcoded: if a value cannot be derived it is stored as null with a reason.
-Run:  venv/bin/python scripts/verify_report_numbers.py [--with-datazoo]
+Run:  venv/bin/python scripts/verify_report_numbers.py [--with-datazoo] [--reuse-latency]
+  --with-datazoo   recompute the `datazoo` block (loads cesnet-datazoo); without it the block of the existing
+                   results/verified_numbers.json is kept unchanged (listed in `reused_from_previous_run`)
+  --reuse-latency  keep `inference_cpu_1k` from the existing file instead of re-timing (timings vary run to run
+                   and the report cites the stored values; listed in `reused_from_previous_run`)
 """
 import os
 import sys
@@ -36,8 +40,10 @@ def ms(values):
             "n_seeds": int(len(v)), "per_seed": [float(x) for x in v]}
 
 
-def main(with_datazoo: bool):
+def main(with_datazoo: bool, reuse_latency: bool = False):
     out = {}
+    prev = json.load(open("results/verified_numbers.json")) if os.path.exists("results/verified_numbers.json") else {}
+    reused = []
     meta = json.load(open(f"{P}/meta.json"))
     # class names of THIS build (results/processed is written by src/preprocess.py together with the
     # predictions' label order); artifacts/label_map.json is only refreshed when the models are published
@@ -179,45 +185,50 @@ def main(with_datazoo: bool):
         return {"median_ms": float(med), "iqr_ms": [float(q1), float(q3)], "iqr_width_ms": float(q3 - q1),
                 "min_ms": float(min(t)), "max_ms": float(max(t)), "runs_ms": t}
 
-    te_all = np.load(f"{P}/test_data.npz")
-    x_flow = torch.tensor(te_all["X_flow"][:LAT_N], dtype=torch.float32)
-    x_ppi = torch.tensor(te_all["X_ppi"][:LAT_N], dtype=torch.float32)
-    x_rf = te_all["X_flow"][:LAT_N].astype(np.float32)          # same dtype as src/train_rf.py
-    manifest_sha = json.load(open("models/manifest.json"))["artifact_sha256_hashes"]
-    torch.set_num_threads(LAT_THREADS)
-    lat = {}
-    with torch.no_grad():
-        ck = torch.load("models/mlp.pt", map_location="cpu")
-        mlp1 = umf.FlowMLPFinal(ck["config"]["in_features"], ck["config"]["num_classes"], ck["config"]["hidden_dims"])
-        mlp1.load_state_dict(ck["state_dict"]); mlp1.eval()
-        lat["mlp"] = {"model": "models/mlp.pt (MLP seed 1)", **bench(lambda: mlp1(x_flow))}
-        ck = torch.load("models/cnn.pt", map_location="cpu")
-        cnn = PacketCNN1D(ck["config"]["in_channels"], ck["config"]["num_classes"])
-        cnn.load_state_dict(ck["state_dict"]); cnn.eval()
-        lat["cnn"] = {"model": f"models/cnn.pt (tag {ck['config']['tag']})", **bench(lambda: cnn(x_ppi))}
-    if os.path.exists("models/rf.joblib"):
-        t0 = time.perf_counter()
-        rf = joblib.load("models/rf.joblib")
-        rf_load_s = time.perf_counter() - t0
-        rf.set_params(n_jobs=LAT_THREADS)
-        lat["rf"] = {"model": "models/rf.joblib", "load_time_s": rf_load_s,
-                     "sha256_matches_manifest": sha("models/rf.joblib") == manifest_sha.get("models/rf.joblib"),
-                     **bench(lambda: rf.predict(x_rf))}
-        del rf
+    if reuse_latency:
+        assert "inference_cpu_1k" in prev, "--reuse-latency: results/verified_numbers.json has no inference_cpu_1k"
+        out["inference_cpu_1k"] = prev["inference_cpu_1k"]
+        reused.append("inference_cpu_1k")
     else:
-        lat["rf"] = {"value": None, "reason": "models/rf.joblib missing (git-ignored; scripts/rf_train_eval.py writes it)"}
-    out["inference_cpu_1k"] = {
-        "protocol": {"device": "cpu", "flows_per_call": LAT_N, "first_test_flows": True, "warm_up_calls": 1,
-                     "timed_calls": LAT_RUNS, "threads": LAT_THREADS,
-                     "torch_num_threads": torch.get_num_threads(), "rf_n_jobs": LAT_THREADS,
-                     "timer": "time.perf_counter", "statistic": "median, IQR = 25th-75th percentile",
-                     "batch": "one call on all 1,000 flows (models in eval mode / torch.no_grad)"},
-        "hardware": {"cpu": subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"]).decode().strip()
-                     if _pf.system() == "Darwin" else _pf.processor(),
-                     "platform": _pf.platform()},
-        "versions": {"torch": torch.__version__, "scikit-learn": sklearn.__version__, "numpy": np.__version__},
-        **lat,
-    }
+        te_all = np.load(f"{P}/test_data.npz")
+        x_flow = torch.tensor(te_all["X_flow"][:LAT_N], dtype=torch.float32)
+        x_ppi = torch.tensor(te_all["X_ppi"][:LAT_N], dtype=torch.float32)
+        x_rf = te_all["X_flow"][:LAT_N].astype(np.float32)          # same dtype as src/train_rf.py
+        manifest_sha = json.load(open("models/manifest.json"))["artifact_sha256_hashes"]
+        torch.set_num_threads(LAT_THREADS)
+        lat = {}
+        with torch.no_grad():
+            ck = torch.load("models/mlp.pt", map_location="cpu")
+            mlp1 = umf.FlowMLPFinal(ck["config"]["in_features"], ck["config"]["num_classes"], ck["config"]["hidden_dims"])
+            mlp1.load_state_dict(ck["state_dict"]); mlp1.eval()
+            lat["mlp"] = {"model": "models/mlp.pt (MLP seed 1)", **bench(lambda: mlp1(x_flow))}
+            ck = torch.load("models/cnn.pt", map_location="cpu")
+            cnn = PacketCNN1D(ck["config"]["in_channels"], ck["config"]["num_classes"])
+            cnn.load_state_dict(ck["state_dict"]); cnn.eval()
+            lat["cnn"] = {"model": f"models/cnn.pt (tag {ck['config']['tag']})", **bench(lambda: cnn(x_ppi))}
+        if os.path.exists("models/rf.joblib"):
+            t0 = time.perf_counter()
+            rf = joblib.load("models/rf.joblib")
+            rf_load_s = time.perf_counter() - t0
+            rf.set_params(n_jobs=LAT_THREADS)
+            lat["rf"] = {"model": "models/rf.joblib", "load_time_s": rf_load_s,
+                         "sha256_matches_manifest": sha("models/rf.joblib") == manifest_sha.get("models/rf.joblib"),
+                         **bench(lambda: rf.predict(x_rf))}
+            del rf
+        else:
+            lat["rf"] = {"value": None, "reason": "models/rf.joblib missing (git-ignored; scripts/rf_train_eval.py writes it)"}
+        out["inference_cpu_1k"] = {
+            "protocol": {"device": "cpu", "flows_per_call": LAT_N, "first_test_flows": True, "warm_up_calls": 1,
+                         "timed_calls": LAT_RUNS, "threads": LAT_THREADS,
+                         "torch_num_threads": torch.get_num_threads(), "rf_n_jobs": LAT_THREADS,
+                         "timer": "time.perf_counter", "statistic": "median, IQR = 25th-75th percentile",
+                         "batch": "one call on all 1,000 flows (models in eval mode / torch.no_grad)"},
+            "hardware": {"cpu": subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"]).decode().strip()
+                         if _pf.system() == "Darwin" else _pf.processor(),
+                         "platform": _pf.platform()},
+            "versions": {"torch": torch.__version__, "scikit-learn": sklearn.__version__, "numpy": np.__version__},
+            **lat,
+        }
 
     # ---------------- 8. per-class CNN table + confused pairs (seed 1) with names ----------------
     c1 = np.load(f"{PRED}/cnn_seed1_preds.npz")
@@ -228,6 +239,25 @@ def main(with_datazoo: bool):
              "test_support": int(sup[i]), "precision": round(float(pr[i]), 4), "recall": round(float(rc[i]), 4),
              "f1_score": round(float(f1c[i]), 4)} for i in range(K)]
     pd.DataFrame(rows).to_csv("results/per_class_cnn.csv", index=False)
+
+    # per-class summary, read back from the CSV just written (the file the report's table cites)
+    from scipy.stats import spearmanr
+    pc = pd.read_csv("results/per_class_cnn.csv")
+    rho, pval = spearmanr(pc["recall"], pc["train_support"])
+    low = pc[pc["recall"] < 0.70]
+    out["per_class_cnn_seed1"] = {
+        "source": "results/per_class_cnn.csv (CNN seed 1 = models/cnn.pt, test week)",
+        "n_classes": int(len(pc)),
+        "median_recall": float(pc["recall"].median()),
+        "n_recall_below_0.70": int(len(low)),
+        "n_recall_below_0.50": int((pc["recall"] < 0.50).sum()),
+        "spearman_recall_vs_train_support": {"rho": float(rho), "p_value": float(pval), "n": int(len(pc)),
+                                             "method": "scipy.stats.spearmanr (average ranks for ties)"},
+        "median_train_support_all": float(pc["train_support"].median()),
+        "median_train_support_recall_below_0.70": float(low["train_support"].median()),
+        "n_recall_below_0.70_with_train_support_below_500": int((low["train_support"] < 500).sum()),
+        "n_train_support_below_500": int((pc["train_support"] < 500).sum()),
+    }
 
     os.makedirs("results/tables", exist_ok=True)
     if os.path.exists("results/tables/table3_per_class_f1.csv"):   # written by scripts/regenerate_outputs.py
@@ -317,6 +347,9 @@ def main(with_datazoo: bool):
                           "versions": {p: md.version(p) for p in ["cesnet-datazoo", "scikit-learn", "torch", "numpy"]}}
 
     # ---------------- 11. datazoo-side facts (full split sizes, filtered classes) ----------------
+    if not with_datazoo and "datazoo" in prev:
+        out["datazoo"] = prev["datazoo"]
+        reused.append("datazoo")
     if with_datazoo:
         from data import make_dataset
         from preprocess import _full_train_app_counts     # flows per app on given dates, read from the datazoo DB
@@ -352,10 +385,11 @@ def main(with_datazoo: bool):
                                             "ours": {s: int(cnt[s][zi]) for s in cnt}},
         }
 
+    out["reused_from_previous_run"] = reused
     with open("results/verified_numbers.json", "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2, ensure_ascii=False)
     print(json.dumps(out, indent=1, ensure_ascii=False)[:20000])
 
 
 if __name__ == "__main__":
-    main(with_datazoo="--with-datazoo" in sys.argv)
+    main(with_datazoo="--with-datazoo" in sys.argv, reuse_latency="--reuse-latency" in sys.argv)

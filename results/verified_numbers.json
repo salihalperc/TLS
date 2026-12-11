@@ -414,6 +414,23 @@
       ]
     }
   },
+  "per_class_cnn_seed1": {
+    "source": "results/per_class_cnn.csv (CNN seed 1 = models/cnn.pt, test week)",
+    "n_classes": 183,
+    "median_recall": 0.9064,
+    "n_recall_below_0.70": 10,
+    "n_recall_below_0.50": 1,
+    "spearman_recall_vs_train_support": {
+      "rho": 0.12641267622049635,
+      "p_value": 0.08815549450494162,
+      "n": 183,
+      "method": "scipy.stats.spearmanr (average ranks for ties)"
+    },
+    "median_train_support_all": 920.0,
+    "median_train_support_recall_below_0.70": 535.5,
+    "n_recall_below_0.70_with_train_support_below_500": 5,
+    "n_train_support_below_500": 48
+  },
   "top5_confused_cnn_seed1": [
     {
       "true_service": "office-365",
@@ -997,5 +1014,9 @@
         "test": 81
       }
     }
-  }
+  },
+  "reused_from_previous_run": [
+    "inference_cpu_1k",
+    "datazoo"
+  ]
 }
