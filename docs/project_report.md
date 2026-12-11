@@ -196,7 +196,7 @@ Source: `inference_cpu_1k.{rf,mlp,cnn}.{median_ms, iqr_ms}`. The timings vary be
 ## 6. Error Analysis (1D-CNN)
 
 ### 6.1 Per-class recall
-Per-class results use **CNN seed 1**, the demo model (`models/cnn.pt`). Seed 1 was fixed as the demo model before any results were known; it was not chosen by its test score. Per-class metrics for all 183 services (test week) are in `results/per_class_cnn.csv`, which `verify_report_numbers.py` regenerates. The median per-class recall is 0.9064 (`per_class_cnn_seed1.median_recall`). Ten classes have recall below 0.70, and one of them is below 0.50 (`per_class_cnn_seed1.n_recall_below_0.70`, `n_recall_below_0.50`). Weakest recall:
+Per-class results use **CNN seed 1**, the demo model (`models/cnn.pt`). Seed 1 was fixed as the demo model before any results were known; it was not chosen by its test score. Across all 183 classes, recall and train support show no significant monotonic association (Spearman ρ = 0.126, p = 0.088; `per_class_cnn_seed1.spearman_recall_vs_train_support`). Descriptively, the ten classes with recall below 0.70 have a median train support of 535.5 versus 920 for all classes (`median_train_support_recall_below_0.70`, `median_train_support_all`), and 5 of the 10 have fewer than 500 train flows, against 48 of 183 overall (`n_recall_below_0.70_with_train_support_below_500`, `n_train_support_below_500`). The data do not identify rarity as the main factor behind low recall.
 
 | Service | Category | Test support | Train support | Recall | Precision | F1 |
 |---|---|---|---|---|---|---|
