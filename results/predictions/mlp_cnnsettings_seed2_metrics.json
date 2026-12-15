@@ -1,0 +1,16 @@
+{
+  "model_name": "MLP_FINAL",
+  "seed": 2,
+  "num_params": 60343,
+  "train_time_sec": 427.1535189151764,
+  "inference_time_1k_sec": 0.018760204315185547,
+  "train_macro_f1": 0.5908863975706937,
+  "epochs_run": 50,
+  "best_val_epoch": 49,
+  "evaluated_weights": "best validation macro-F1 epoch (deep-copied state_dict)",
+  "device": "mps",
+  "val_macro_f1": 0.5680146310279788,
+  "test_macro_f1": 0.5422344748577154,
+  "test_accuracy": 0.629035,
+  "test_weighted_f1": 0.6293351129998219
+}
