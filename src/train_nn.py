@@ -1,7 +1,11 @@
 """
 Training script for PyTorch Neural Networks (MLP and 1D-CNN) on CESNET-TLS22.
-Executes training for a specified model ('mlp' or 'cnn') and seed.
+Executes training for a specified model ('mlp', 'cnn' or 'mlp_final') and seed.
 Logs per-epoch metrics to CSV and saves predictions and model evaluation stats.
+'mlp_final' = MLP ablation: the final MLP architecture (FlowMLPFinal, no dropout, imported from
+src/update_mlp_final.py) on the 11 standardised flow features, trained with exactly the CNN settings below
+(Adam, nn.lr, nn.weight_decay, ReduceLROnPlateau, nn.batch_size, meta.json class weights, config stopping rule).
+It refuses to run if any of its output files already exists.
 """
 
 import os
@@ -17,6 +21,7 @@ from torch.utils.data import TensorDataset, DataLoader
 from sklearn.metrics import f1_score, accuracy_score
 
 from models import FlowMLP, PacketCNN1D, count_parameters
+from update_mlp_final import FlowMLPFinal
 
 
 def set_seed(seed: int) -> None:
@@ -45,6 +50,14 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
     pred_dir = "results/predictions"
     log_dir = "results/logs"
 
+    if model_type == "mlp_final":
+        # ablation outputs must never overwrite an existing file: check all targets before any training
+        targets = [os.path.join(pred_dir, f"{tag}_preds.npz"), os.path.join(pred_dir, f"{tag}_metrics.json"),
+                   os.path.join(log_dir, f"{tag}_log.csv")] + ([save_model] if save_model else [])
+        existing = [t for t in targets if os.path.exists(t)]
+        if existing:
+            raise SystemExit(f"Refusing to run: output file(s) already exist: {existing}")
+
     os.makedirs(pred_dir, exist_ok=True)
     os.makedirs(log_dir, exist_ok=True)
 
@@ -69,8 +82,11 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
     elif model_type == "cnn":
         X_train, X_val, X_test = train_data["X_ppi"], val_data["X_ppi"], test_data["X_ppi"]
         model = PacketCNN1D(in_channels=3, num_classes=num_classes).to(device)
+    elif model_type == "mlp_final":
+        X_train, X_val, X_test = train_data["X_flow"], val_data["X_flow"], test_data["X_flow"]
+        model = FlowMLPFinal(in_features=X_train.shape[1], num_classes=num_classes).to(device)
     else:
-        raise ValueError("Model type must be 'mlp' or 'cnn'")
+        raise ValueError("Model type must be 'mlp', 'cnn' or 'mlp_final'")
 
     y_train, y_val, y_test = train_data["y"], val_data["y"], test_data["y"]
     num_params = count_parameters(model)
@@ -240,6 +256,9 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
     if save_model:
         if model_type == "cnn":
             cfg = {"model_type": "PacketCNN1D", "in_channels": 3, "seq_len": int(X_train.shape[2])}
+        elif model_type == "mlp_final":
+            cfg = {"model_type": "FlowMLPFinal", "in_features": int(X_train.shape[1]),
+                   "training_settings": "src/train_nn.py (CNN settings)"}
         else:
             cfg = {"model_type": "FlowMLP", "in_features": int(X_train.shape[1])}
         cfg.update({"num_classes": num_classes, "seed": seed, "tag": tag})
@@ -251,7 +270,7 @@ def train_neural_network(model_type: str, seed: int, config_path: str = "config.
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", type=str, required=True, choices=["mlp", "cnn"])
+    parser.add_argument("--model", type=str, required=True, choices=["mlp", "cnn", "mlp_final"])
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--tag", type=str, default=None, help="output file prefix (default <model>_seed<seed>)")
     parser.add_argument("--save-model", type=str, default=None, help="path to save state_dict + config")

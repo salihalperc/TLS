@@ -203,6 +203,21 @@
    (scripts/regenerate_outputs.py). Then re-run verify_report_numbers.py for CNN latency.
 6. Commit results/logs/ (proposed: yes, no private data found) - awaiting the user's decision.
 
+## MLP fairness ablation (Dec 15, branch mlp-ablation) - phase 1: code only, nothing trained
+- Pre-registered (written before any result): "The main-table MLP stays the final MLP; the ablation is reported in a
+  separate table whatever its result; seeds 1-5; no further tuning."
+- Design: final MLP architecture (`FlowMLPFinal`, imported from src/update_mlp_final.py) trained by src/train_nn.py
+  `--model mlp_final` with the CNN path's settings. MLP ablation vs CNN = input + architecture only; MLP final vs
+  MLP ablation = training settings only (docs/training_commands.md "Known differences").
+- Outputs (tag mlp_cnnsettings_seed{s}): results/predictions/*_preds.npz, *_metrics.json, results/logs/*_log.csv,
+  models/checkpoints/*.pt; the script refuses to run if any target exists. Commands, runtime estimate and check:
+  docs/training_commands.md §5; `scripts/check_training_outputs.py mlp_ablation`.
+- CNN path unchanged: old (main d6e097f) vs new train_nn.py, CNN, seed 1, 1 epoch on 2,000 rows per split, CPU:
+  identical predictions, metrics (except times), epoch log (except epoch_time), checkpoint config and weights.
+  tests/test_artifacts.py 8/8 (it does not exercise train_nn.py; it checks the saved models).
+- Pre-existing, not changed: `check_training_outputs.py cnn mlp` fails 11 "written after the data build" checks on a
+  fresh checkout (git sets mtimes at checkout; same on main). New ablation outputs will be newer than meta.json.
+
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).
 - CNN prediction files (results/predictions/cnn_seed*_preds.npz) rewritten label-only (y_val/test_true/pred; labels checked identical), probability arrays dropped (never read); src/train_nn.py now saves labels only. MLP checkpoints moved results/temp_*.pt -> models/checkpoints/ (paths fixed in 5 scripts + report).

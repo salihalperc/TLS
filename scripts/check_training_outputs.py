@@ -7,6 +7,7 @@ on any failure. It only reads files; nothing is written.
   venv/bin/python scripts/check_training_outputs.py mlp      # src/update_mlp_final.py (5 seeds)
   venv/bin/python scripts/check_training_outputs.py cnn      # src/train_nn.py --model cnn, seeds 1-3
   venv/bin/python scripts/check_training_outputs.py perday   # scripts/eval_cnn_per_day.py
+  venv/bin/python scripts/check_training_outputs.py mlp_ablation  # src/train_nn.py --model mlp_final, seeds 1-5
   venv/bin/python scripts/check_training_outputs.py all
 """
 import json
@@ -97,6 +98,32 @@ def cnn():
             check(m["best_val_epoch"] <= m["epochs_run"], f"cnn seed {s}: best epoch {m['best_val_epoch']} of {m['epochs_run']}")
 
 
+def mlp_ablation():
+    """Final MLP (FlowMLPFinal) with the CNN training settings of src/train_nn.py; seeds 1-5 (pre-registered)."""
+    import torch
+    for s in range(1, 6):
+        tag = f"mlp_cnnsettings_seed{s}"
+        mpath = f"{PRED}/{tag}_metrics.json"
+        m = metrics(mpath, ["train_time_sec", "epochs_run", "best_val_epoch", "train_macro_f1",
+                            "test_macro_f1", "evaluated_weights", "device"])
+        if m:
+            check(m.get("model_name") == "MLP_FINAL" and m.get("seed") == s, f"{mpath}: model {m.get('model_name')}, seed {m.get('seed')}")
+            check(newer_than_data(mpath), f"{mpath} written after the data build")
+        preds(f"{PRED}/{tag}_preds.npz")
+        log = f"results/logs/{tag}_log.csv"
+        if check(os.path.exists(log), f"epoch log seed {s} exists"):
+            check(newer_than_data(log), f"{log} written after the data build")
+        path = f"models/checkpoints/{tag}.pt"
+        if check(os.path.exists(path), f"{path} exists"):
+            ck = torch.load(path, map_location="cpu")
+            check("state_dict" in ck and ck["config"]["model_type"] == "FlowMLPFinal"
+                  and ck["config"]["num_classes"] == META["num_classes"] and ck["config"]["seed"] == s,
+                  f"{path}: {ck['config'].get('model_type')} weights, {ck['config'].get('num_classes')} classes, seed {ck['config'].get('seed')}")
+            check(newer_than_data(path), f"{path} written after the data build")
+        if m:
+            check(m["best_val_epoch"] <= m["epochs_run"], f"mlp_ablation seed {s}: best epoch {m['best_val_epoch']} of {m['epochs_run']}")
+
+
 def perday():
     path = "results/cnn_per_day_test.json"
     if not check(os.path.exists(path), f"{path} exists"):
@@ -111,7 +138,7 @@ def perday():
 
 
 if __name__ == "__main__":
-    steps = {"rf": rf, "mlp": mlp, "cnn": cnn, "perday": perday}
+    steps = {"rf": rf, "mlp": mlp, "cnn": cnn, "perday": perday, "mlp_ablation": mlp_ablation}
     which = sys.argv[1:] or ["all"]
     for w in (list(steps) if which == ["all"] else which):
         print(f"--- {w}")
