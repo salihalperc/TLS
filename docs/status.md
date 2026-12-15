@@ -215,8 +215,34 @@
 - CNN path unchanged: old (main d6e097f) vs new train_nn.py, CNN, seed 1, 1 epoch on 2,000 rows per split, CPU:
   identical predictions, metrics (except times), epoch log (except epoch_time), checkpoint config and weights.
   tests/test_artifacts.py 8/8 (it does not exercise train_nn.py; it checks the saved models).
-- Pre-existing, not changed: `check_training_outputs.py cnn mlp` fails 11 "written after the data build" checks on a
+- (Fixed in phase 2, see below.) Pre-existing: `check_training_outputs.py cnn mlp` failed 11 "written after the data build" checks on a
   fresh checkout (git sets mtimes at checkout; same on main). New ablation outputs will be newer than meta.json.
+- Phase 2 (Dec 15): the user ran the 5 seeds at code commit 7960fa5 (`results/logs/stdout/mlp_ablation_commit.txt`);
+  `check_training_outputs.py mlp_ablation` passed; outputs committed in 1fd7a1b (incl. checkpoints and stdout logs;
+  stdout logs scanned: no local paths, user names or hostnames).
+- `scripts/verify_report_numbers.py --reuse-latency`: new keys only (`metrics.mlp_cnnsettings`,
+  `metrics.decomposition_test_macro_f1`, `training_logs.mlp_cnnsettings_seed*_log.csv`, note); no existing value changed.
+  Results (mean ± sample std, n=5): test macro-F1 0.5383 ± 0.0048 (MLP final 0.4470), val 0.5621 ± 0.0052, train
+  0.5844 ± 0.0055 (still high bias); epochs 50/50/44/49/50, seeds 1, 2, 5 at the 50-epoch cap.
+  Decomposition (test means): CNN - MLP final 40.94 pp = 9.12 pp training settings (22.3 %) + 31.82 pp input +
+  architecture (77.7 %); RF - MLP ablation 15.26 pp.
+- Wall-clock stalls (`metrics.mlp_cnnsettings.stalls_flagged`, user-flagged): seed 3 epoch 4 466.2 s, seed 2 epochs
+  44-46 15.8/26.0/36.6 s (medians 6.58 / 6.80 s); by rule > 2x seed median also seed 2 epoch 47 (20.4 s) and seed 3
+  epoch 2 (21.1 s) (`epochs_over_2x_seed_median`). Cause unverified (sleep / App Nap likely; caffeinate -dims was
+  used). Train time 448 ± 188 s wall-clock, 331 ± 32 s as median epoch x epochs.
+- Report: new §5.5 (settings changed, pre-registration, 4-model table, decomposition, caveats), §4.3 numbers, abstract
+  (1 sentence), conventions (ablation n=5), §1 RQ1 pointer + contribution, §10 item 3 (items 4-7 renumbered), §11
+  (MLP high bias with CNN settings; settings not separated; stalls). Main table §5.1 unchanged.
+- README: ablation in a separate labelled table below the main table (`update_readme_results.py`; `--check` OK).
+- `check_training_outputs.py`: "written after the data build" no longer depends on mtimes: git commit order
+  (output's last commit strict descendant of results/processed/meta.json's last commit) for clean tracked files; for
+  untracked files listed in models/manifest.json (models/rf.joblib) SHA-256 vs the manifest, which itself passes the
+  git check; mtime only as a last fallback (uncommitted new runs). Before: `all` 13 FAILs here, 33 in a fresh clone.
+  After: `all` 278 OK / 0 FAIL here and in a fresh `git clone` (rf.joblib symlinked in, meta.json touched to be the
+  newest file); `mlp_ablation` 115 OK in the clone; no check used the mtime fallback.
+- Checks: report numbers re-derived from verified_numbers.json (all found, no conflicting roundings), banned phrases 0,
+  8 figure paths exist, README `--check` OK, tests/test_artifacts.py 8/8. results/tables and figures were not
+  regenerated (they do not show the ablation).
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

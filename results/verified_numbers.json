@@ -149,6 +149,196 @@
       "val_to_test_drop_pp": 2.5523233554803237,
       "val_to_test_drop_rel_pct": 5.400949017791193
     },
+    "mlp_cnnsettings": {
+      "val_macro_f1": {
+        "mean": 0.5621330123507935,
+        "std_ddof1": 0.005246117613909454,
+        "n_seeds": 5,
+        "per_seed": [
+          0.5633452640364532,
+          0.5680146310279788,
+          0.5536610974321795,
+          0.5620154486519808,
+          0.5636286206053748
+        ]
+      },
+      "test_macro_f1": {
+        "mean": 0.5382855585913487,
+        "std_ddof1": 0.0047948572970964425,
+        "n_seeds": 5,
+        "per_seed": [
+          0.5395822654362019,
+          0.5422344748577154,
+          0.5300793626837931,
+          0.5385486575012012,
+          0.5409830324778327
+        ]
+      },
+      "test_accuracy": {
+        "mean": 0.6252660000000001,
+        "std_ddof1": 0.0030315206580196863,
+        "n_seeds": 5,
+        "per_seed": [
+          0.62605,
+          0.629035,
+          0.62118,
+          0.62343,
+          0.626635
+        ]
+      },
+      "test_weighted_f1": {
+        "mean": 0.6252961697000006,
+        "std_ddof1": 0.003311143027895212,
+        "n_seeds": 5,
+        "per_seed": [
+          0.6267648752310555,
+          0.6293351129998219,
+          0.6210827002535504,
+          0.6228060202186206,
+          0.6264921397969542
+        ]
+      },
+      "train_time_sec_per_seed": [
+        334.3807611465454,
+        427.1535189151764,
+        776.3011240959167,
+        320.9004192352295,
+        382.13738489151
+      ],
+      "train_time_sec": {
+        "mean": 448.1746416568756,
+        "std_ddof1": 188.16054999313002,
+        "n_seeds": 5,
+        "per_seed": [
+          334.3807611465454,
+          427.1535189151764,
+          776.3011240959167,
+          320.9004192352295,
+          382.13738489151
+        ]
+      },
+      "val_to_test_drop_pp": 2.3847453759444748,
+      "val_to_test_drop_rel_pct": 4.242315116793565,
+      "source": "results/predictions/mlp_cnnsettings_seed{1..5}_{preds.npz,metrics.json}, results/logs/mlp_cnnsettings_seed{1..5}_log.csv (src/train_nn.py --model mlp_final)",
+      "train_macro_f1": {
+        "mean": 0.584440659674389,
+        "std_ddof1": 0.005458905887557951,
+        "n_seeds": 5,
+        "per_seed": [
+          0.5862143513090012,
+          0.5908863975706937,
+          0.575937022885851,
+          0.5835452495923769,
+          0.5856202770140215
+        ]
+      },
+      "epochs_run_per_seed": [
+        50,
+        50,
+        44,
+        49,
+        50
+      ],
+      "best_val_epoch_per_seed": [
+        46,
+        49,
+        39,
+        44,
+        46
+      ],
+      "max_epochs": 50,
+      "device_per_seed": [
+        "mps",
+        "mps",
+        "mps",
+        "mps",
+        "mps"
+      ],
+      "median_epoch_time_s_per_seed": [
+        6.659071922302246,
+        6.798858046531677,
+        6.5816720724105835,
+        6.450576066970825,
+        7.511768341064453
+      ],
+      "train_time_median_epoch_x_epochs_s": {
+        "mean": 330.831342792511,
+        "std_ddof1": 31.658049517585603,
+        "n_seeds": 5,
+        "per_seed": [
+          332.9535961151123,
+          339.94290232658386,
+          289.5935711860657,
+          316.07822728157043,
+          375.58841705322266
+        ]
+      },
+      "stalls_flagged": {
+        "seed2": [
+          {
+            "epoch": 44,
+            "epoch_time_s": 15.76277995109558,
+            "seed_median_s": 6.798858046531677
+          },
+          {
+            "epoch": 45,
+            "epoch_time_s": 26.032381296157837,
+            "seed_median_s": 6.798858046531677
+          },
+          {
+            "epoch": 46,
+            "epoch_time_s": 36.597440004348755,
+            "seed_median_s": 6.798858046531677
+          }
+        ],
+        "seed3": [
+          {
+            "epoch": 4,
+            "epoch_time_s": 466.2186179161072,
+            "seed_median_s": 6.5816720724105835
+          }
+        ]
+      },
+      "epochs_over_2x_seed_median": {
+        "seed1": [],
+        "seed2": [
+          {
+            "epoch": 44,
+            "epoch_time_s": 15.76277995109558
+          },
+          {
+            "epoch": 45,
+            "epoch_time_s": 26.032381296157837
+          },
+          {
+            "epoch": 46,
+            "epoch_time_s": 36.597440004348755
+          },
+          {
+            "epoch": 47,
+            "epoch_time_s": 20.379996299743652
+          }
+        ],
+        "seed3": [
+          {
+            "epoch": 2,
+            "epoch_time_s": 21.14321994781494
+          },
+          {
+            "epoch": 4,
+            "epoch_time_s": 466.2186179161072
+          }
+        ],
+        "seed4": [],
+        "seed5": []
+      },
+      "stalls_note": "stalls change wall-clock train_time_sec only; train_time_median_epoch_x_epochs_s is robust to them",
+      "seeds_stopped_at_max_epochs": [
+        1,
+        2,
+        5
+      ]
+    },
     "rf": {
       "n_runs": 1,
       "val_macro_f1": 0.7131438631226384,
@@ -167,7 +357,16 @@
       "val_to_test_drop_pp": 2.228890717127241,
       "val_to_test_drop_rel_pct": 3.1254433114906317
     },
-    "cnn_minus_rf_test_macro_f1_pp": 16.56186871531262
+    "cnn_minus_rf_test_macro_f1_pp": 16.56186871531262,
+    "decomposition_test_macro_f1": {
+      "cnn_minus_mlp_final_pp": 40.94274546794268,
+      "mlp_cnnsettings_minus_mlp_final_pp": 9.123937016628325,
+      "cnn_minus_mlp_cnnsettings_pp": 31.81880845131435,
+      "rf_minus_mlp_cnnsettings_pp": 15.25693973600173,
+      "share_of_cnn_mlp_final_gap_from_training_settings_pct": 22.2846243268473,
+      "share_of_cnn_mlp_final_gap_from_input_and_architecture_pct": 77.71537567315269,
+      "note": "differences of mean test macro-F1 (CNN n=3, MLP final n=5, MLP ablation n=5, RF n=1); training settings were changed together, so no single setting's share is known"
+    }
   },
   "training_logs": {
     "cnn_seed1_log.csv": {
@@ -190,6 +389,41 @@
       "sum_epoch_time_s": 1072.701187133789,
       "median_epoch_time_s": 22.01291310787201,
       "max_epoch_time_s": 23.5620379447937
+    },
+    "mlp_cnnsettings_seed1_log.csv": {
+      "epochs_run": 50,
+      "best_val_epoch": 46,
+      "sum_epoch_time_s": 334.37325525283813,
+      "median_epoch_time_s": 6.659071922302246,
+      "max_epoch_time_s": 7.080425977706909
+    },
+    "mlp_cnnsettings_seed2_log.csv": {
+      "epochs_run": 50,
+      "best_val_epoch": 49,
+      "sum_epoch_time_s": 427.14753913879395,
+      "median_epoch_time_s": 6.798858046531677,
+      "max_epoch_time_s": 36.597440004348755
+    },
+    "mlp_cnnsettings_seed3_log.csv": {
+      "epochs_run": 44,
+      "best_val_epoch": 39,
+      "sum_epoch_time_s": 776.2966911792755,
+      "median_epoch_time_s": 6.5816720724105835,
+      "max_epoch_time_s": 466.2186179161072
+    },
+    "mlp_cnnsettings_seed4_log.csv": {
+      "epochs_run": 49,
+      "best_val_epoch": 44,
+      "sum_epoch_time_s": 320.89565563201904,
+      "median_epoch_time_s": 6.450576066970825,
+      "max_epoch_time_s": 7.801865816116333
+    },
+    "mlp_cnnsettings_seed5_log.csv": {
+      "epochs_run": 50,
+      "best_val_epoch": 46,
+      "sum_epoch_time_s": 382.13174200057983,
+      "median_epoch_time_s": 7.511768341064453,
+      "max_epoch_time_s": 9.993023157119753
     },
     "mlp_final_seed1_log.csv": {
       "epochs_run": 29,
@@ -227,7 +461,7 @@
       "max_epoch_time_s": 12.62545470799978
     }
   },
-  "training_logs_note": "cnn_seed*_log.csv come from src/train_nn.py (the CNN in the report); mlp_final_seed*_log.csv come from src/update_mlp_final.py (final no-dropout MLP). best_val_epoch = first epoch with the maximum val_macro_f1 in the log.",
+  "training_logs_note": "cnn_seed*_log.csv come from src/train_nn.py (the CNN in the report); mlp_final_seed*_log.csv come from src/update_mlp_final.py (final no-dropout MLP); mlp_cnnsettings_seed*_log.csv come from src/train_nn.py --model mlp_final (MLP ablation). best_val_epoch = first epoch with the maximum val_macro_f1 in the log.",
   "params": {
     "cnn_PacketCNN1D": 115383,
     "mlp_final_no_dropout_FlowMLPFinal": 60343,

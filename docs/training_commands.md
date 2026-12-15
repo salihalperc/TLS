@@ -100,6 +100,9 @@ venv/bin/python -u scripts/check_training_outputs.py perday
 
 ## 5. MLP ablation (CNN training settings)
 
+**Status (Dec 15):** run by the user at code commit 7960fa5 (`results/logs/stdout/mlp_ablation_commit.txt`); check passed;
+outputs committed in 1fd7a1b. Measured times: `results/verified_numbers.json` → `metrics.mlp_cnnsettings`.
+
 The final MLP architecture (`FlowMLPFinal`, no dropout, imported from `src/update_mlp_final.py`) on the 11 standardised
 flow features, trained by `src/train_nn.py --model mlp_final` with exactly the CNN path's settings (Adam, `nn.lr`,
 `nn.weight_decay`, ReduceLROnPlateau with `nn.patience_lr`, `nn.batch_size` for train/val/test, `meta.json` class
