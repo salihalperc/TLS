@@ -98,6 +98,53 @@ venv/bin/python -u scripts/check_training_outputs.py perday
   seed, mean ± std), `results/predictions/cnn_per_day_preds.npz` (labels only).
 - **Check:** 7 days, 200,000 flows each, 3 seeds.
 
+## 5. MLP ablation (CNN training settings)
+
+**Status (Dec 15):** run by the user at code commit 7960fa5 (`results/logs/stdout/mlp_ablation_commit.txt`); check passed;
+outputs committed in 1fd7a1b. Measured times: `results/verified_numbers.json` → `metrics.mlp_cnnsettings`.
+
+The final MLP architecture (`FlowMLPFinal`, no dropout, imported from `src/update_mlp_final.py`) on the 11 standardised
+flow features, trained by `src/train_nn.py --model mlp_final` with exactly the CNN path's settings (Adam, `nn.lr`,
+`nn.weight_decay`, ReduceLROnPlateau with `nn.patience_lr`, `nn.batch_size` for train/val/test, `meta.json` class
+weights 1/sqrt(n_c), stopping rule from `config.yaml`, deep-copied best weights, train macro-F1 on all train flows).
+So MLP ablation vs CNN differs only in input + architecture, and MLP final vs MLP ablation only in training settings
+(table "Known differences" below). Pre-registered (`docs/status.md`): the main-table MLP stays the final MLP; the
+ablation is reported in a separate table whatever its result; seeds 1-5; no further tuning.
+
+Run on branch `mlp-ablation` in the same terminal setup as above (`set -o pipefail`):
+
+```bash
+git rev-parse HEAD > results/logs/stdout/mlp_ablation_commit.txt
+caffeinate -dims venv/bin/python -u src/train_nn.py --model mlp_final --seed 1 --tag mlp_cnnsettings_seed1 --save-model models/checkpoints/mlp_cnnsettings_seed1.pt 2>&1 | tee -a results/logs/stdout/mlp_cnnsettings_seed1.log
+caffeinate -dims venv/bin/python -u src/train_nn.py --model mlp_final --seed 2 --tag mlp_cnnsettings_seed2 --save-model models/checkpoints/mlp_cnnsettings_seed2.pt 2>&1 | tee -a results/logs/stdout/mlp_cnnsettings_seed2.log
+caffeinate -dims venv/bin/python -u src/train_nn.py --model mlp_final --seed 3 --tag mlp_cnnsettings_seed3 --save-model models/checkpoints/mlp_cnnsettings_seed3.pt 2>&1 | tee -a results/logs/stdout/mlp_cnnsettings_seed3.log
+caffeinate -dims venv/bin/python -u src/train_nn.py --model mlp_final --seed 4 --tag mlp_cnnsettings_seed4 --save-model models/checkpoints/mlp_cnnsettings_seed4.pt 2>&1 | tee -a results/logs/stdout/mlp_cnnsettings_seed4.log
+caffeinate -dims venv/bin/python -u src/train_nn.py --model mlp_final --seed 5 --tag mlp_cnnsettings_seed5 --save-model models/checkpoints/mlp_cnnsettings_seed5.pt 2>&1 | tee -a results/logs/stdout/mlp_cnnsettings_seed5.log
+venv/bin/python -u scripts/check_training_outputs.py mlp_ablation
+```
+
+- **No overwrite:** `--model mlp_final` exits before loading data if any of its four output files exists. `tee -a`
+  appends, so a refused re-run does not erase an earlier stdout log. The commit goes to `mlp_ablation_commit.txt`,
+  not `commit.txt` (step 5's record).
+- **Runtime estimate** (from the MLP final logs, `results/logs/mlp_final_seed{1..5}_log.csv` → `epoch_time`, and
+  `results/predictions/mlp_seed{1..5}_metrics.json` → `train_time_sec`, `epochs_run`): median epoch 10.04-10.74 s at
+  batch size 256; the ablation uses 512 (half the optimizer steps), so its epochs are probably shorter.
+  - Lowest (earliest stop, patience 5): 5 seeds × 6 epochs × 10.04 s ≈ 301 s ≈ 5 min.
+  - Same epoch counts as the MLP final run (29 + 34 + 32 + 35 + 29 = 159 epochs): sum of `train_time_sec`
+    314.0 + 349.3 + 331.2 + 357.1 + 310.5 = 1,662 s ≈ 28 min.
+  - Worst case (no early stop; the LR scheduler can keep validation F1 rising, as for the CNN): 5 × 50 × 10.74 s
+    ≈ 2,685 s ≈ 45 min.
+  - Plus per seed one evaluation pass over 500k train + 200k val + 200k test flows (seconds for this model).
+  Plan for ≈ 5-45 min, ≈ 28 min likely. This exceeds the 5-min limit for runs Claude may start without asking
+  (`docs/status.md` "Never do"), so the user starts these commands.
+- **Writes (per seed s = 1..5):** `results/predictions/mlp_cnnsettings_seed{s}_preds.npz` (labels only, val + test),
+  `results/predictions/mlp_cnnsettings_seed{s}_metrics.json` (`device`, `epochs_run`, `best_val_epoch`,
+  `train_time_sec`, `train_macro_f1`, ...), `results/logs/mlp_cnnsettings_seed{s}_log.csv`,
+  `models/checkpoints/mlp_cnnsettings_seed{s}.pt` (config `model_type: FlowMLPFinal` + state_dict).
+- **Check:** all 5 seeds present, labels aligned with `results/processed`, metrics/log/checkpoint written after the
+  data build, checkpoint is `FlowMLPFinal` with 183 classes and the right seed, best epoch ≤ epochs run.
+- Nothing in `verify_report_numbers.py`, the manifest, the report or the demo reads these files (phase 1 = code only).
+
 ## Known differences between MLP and CNN training
 
 The stopping rule (max epochs `nn.epochs`, patience `nn.patience_es`, improvement test `val_f1 > best_val_f1`) is now

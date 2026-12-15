@@ -76,7 +76,9 @@ def main(with_datazoo: bool, reuse_latency: bool = False):
 
     # ---------------- 3. per-seed metrics recomputed from prediction files ----------------
     res = {}
-    for model, seeds in [("cnn", [1, 2, 3]), ("mlp", [1, 2, 3, 4, 5])]:
+    # mlp_cnnsettings = MLP ablation: final MLP (FlowMLPFinal) trained by src/train_nn.py --model mlp_final with the
+    # CNN training settings (pre-registered in docs/status.md: seeds 1-5, separate table, no tuning)
+    for model, seeds in [("cnn", [1, 2, 3]), ("mlp", [1, 2, 3, 4, 5]), ("mlp_cnnsettings", [1, 2, 3, 4, 5])]:
         val, test, acc, wf1, ttime = [], [], [], [], []
         for s in seeds:
             p = np.load(f"{PRED}/{model}_seed{s}_preds.npz")
@@ -99,12 +101,51 @@ def main(with_datazoo: bool, reuse_latency: bool = False):
                  "test_accuracy": float(accuracy_score(p["y_test_true"], p["y_test_pred"])),
                  "test_weighted_f1": float(f1_score(p["y_test_true"], p["y_test_pred"], average="weighted")),
                  "config_from_rf_metrics_json": {k: rfm[k] for k in ["best_params", "n_estimators", "avg_tree_depth", "train_time_sec"]}}
-    for k in ["rf", "mlp", "cnn"]:
+    for k in ["rf", "mlp", "cnn", "mlp_cnnsettings"]:
         v = res[k]["val_macro_f1"] if k == "rf" else res[k]["val_macro_f1"]["mean"]
         t = res[k]["test_macro_f1"] if k == "rf" else res[k]["test_macro_f1"]["mean"]
         res[k]["val_to_test_drop_pp"] = (v - t) * 100
         res[k]["val_to_test_drop_rel_pct"] = (v - t) / v * 100
     res["cnn_minus_rf_test_macro_f1_pp"] = (res["cnn"]["test_macro_f1"]["mean"] - res["rf"]["test_macro_f1"]) * 100
+
+    # MLP ablation: per-seed training details from its metrics json and epoch logs. Wall-clock stalls: epochs the
+    # user flagged from the logs (likely sleep / App Nap, cause unverified) and, by rule, epochs > 2x the seed median.
+    abl = res["mlp_cnnsettings"]
+    abl_m = {s: json.load(open(f"{PRED}/mlp_cnnsettings_seed{s}_metrics.json")) for s in range(1, 6)}
+    abl_l = {s: pd.read_csv(f"{LOGS}/mlp_cnnsettings_seed{s}_log.csv") for s in range(1, 6)}
+    flagged = {2: [44, 45, 46], 3: [4]}
+    med = {s: float(d.epoch_time.median()) for s, d in abl_l.items()}
+    abl.update({
+        "source": "results/predictions/mlp_cnnsettings_seed{1..5}_{preds.npz,metrics.json}, "
+                  "results/logs/mlp_cnnsettings_seed{1..5}_log.csv (src/train_nn.py --model mlp_final)",
+        "train_macro_f1": ms([abl_m[s]["train_macro_f1"] for s in range(1, 6)]),
+        "epochs_run_per_seed": [abl_m[s]["epochs_run"] for s in range(1, 6)],
+        "best_val_epoch_per_seed": [abl_m[s]["best_val_epoch"] for s in range(1, 6)],
+        "max_epochs": None,  # filled below from config.yaml
+        "device_per_seed": [abl_m[s]["device"] for s in range(1, 6)],
+        "median_epoch_time_s_per_seed": [med[s] for s in range(1, 6)],
+        "train_time_median_epoch_x_epochs_s": ms([med[s] * len(abl_l[s]) for s in range(1, 6)]),
+        "stalls_flagged": {f"seed{s}": [{"epoch": e, "epoch_time_s": float(abl_l[s].set_index("epoch").epoch_time[e]),
+                                         "seed_median_s": med[s]} for e in eps] for s, eps in flagged.items()},
+        "epochs_over_2x_seed_median": {f"seed{s}": [{"epoch": int(r.epoch), "epoch_time_s": float(r.epoch_time)}
+                                                    for r in d[d.epoch_time > 2 * med[s]].itertuples()]
+                                       for s, d in abl_l.items()},
+        "stalls_note": "stalls change wall-clock train_time_sec only; train_time_median_epoch_x_epochs_s is robust to them",
+    })
+    import yaml
+    abl["max_epochs"] = int(yaml.safe_load(open("config.yaml"))["nn"]["epochs"])
+    abl["seeds_stopped_at_max_epochs"] = [s for s in range(1, 6) if abl_m[s]["epochs_run"] == abl["max_epochs"]]
+    tm = lambda k: res[k]["test_macro_f1"] if k == "rf" else res[k]["test_macro_f1"]["mean"]
+    res["decomposition_test_macro_f1"] = {
+        "cnn_minus_mlp_final_pp": (tm("cnn") - tm("mlp")) * 100,
+        "mlp_cnnsettings_minus_mlp_final_pp": (tm("mlp_cnnsettings") - tm("mlp")) * 100,
+        "cnn_minus_mlp_cnnsettings_pp": (tm("cnn") - tm("mlp_cnnsettings")) * 100,
+        "rf_minus_mlp_cnnsettings_pp": (tm("rf") - tm("mlp_cnnsettings")) * 100,
+        "share_of_cnn_mlp_final_gap_from_training_settings_pct": (tm("mlp_cnnsettings") - tm("mlp")) / (tm("cnn") - tm("mlp")) * 100,
+        "share_of_cnn_mlp_final_gap_from_input_and_architecture_pct": (tm("cnn") - tm("mlp_cnnsettings")) / (tm("cnn") - tm("mlp")) * 100,
+        "note": "differences of mean test macro-F1 (CNN n=3, MLP final n=5, MLP ablation n=5, RF n=1); "
+                "training settings were changed together, so no single setting's share is known",
+    }
     out["metrics"] = res
 
     # ---------------- 4. epochs from training logs ----------------
@@ -116,7 +157,8 @@ def main(with_datazoo: bool, reuse_latency: bool = False):
                  "max_epoch_time_s": float(d.epoch_time.max())}
     out["training_logs"] = ep
     out["training_logs_note"] = ("cnn_seed*_log.csv come from src/train_nn.py (the CNN in the report); "
-                                 "mlp_final_seed*_log.csv come from src/update_mlp_final.py (final no-dropout MLP). "
+                                 "mlp_final_seed*_log.csv come from src/update_mlp_final.py (final no-dropout MLP); "
+                                 "mlp_cnnsettings_seed*_log.csv come from src/train_nn.py --model mlp_final (MLP ablation). "
                                  "best_val_epoch = first epoch with the maximum val_macro_f1 in the log.")
 
     # ---------------- 5. parameter counts ----------------
