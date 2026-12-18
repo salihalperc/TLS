@@ -129,7 +129,7 @@ def test_dumpcap_command():
     cfg = load_capture_config()
     cmd = dumpcap_cmd("/x/dumpcap", "en0", cfg)
     assert cmd[:3] == ["/x/dumpcap", "-i", "en0"] and cmd[cmd.index("-f") + 1] == "tcp port 443"
-    assert "-p" in cmd and "-P" in cmd and cmd[-2:] == ["-w", "-"]        # no promisc, pcap to the pipe only
+    assert "-p" in cmd and cmd[cmd.index("-F") + 1] == "pcap" and "-P" not in cmd and cmd[-2:] == ["-w", "-"]  # no promisc, pcap
     assert dumpcap_cmd("/x/dumpcap", "en0", cfg, sudo=True)[:2] == ["sudo", "-n"]
 
 

@@ -3,7 +3,7 @@ demo/capture.py
 Live capture for the demo (docs/demo_design.md sections 3-4, 11). Process chain:
 
     dumpcap (BPF access via ChmodBPF, or `sudo -n dumpcap` with --sudo)    the ONLY privileged process
-      | classic pcap on a pipe (-P -w -), BPF filter "tcp port 443", kernel snaplen = capture.snaplen, no promisc
+      | classic pcap on a pipe (-F pcap -w -), BPF filter "tcp port 443", kernel snaplen = capture.snaplen, no promisc
     python -m demo.capture live      (normal user)                         payload bytes exist only here, in memory
       | JSON lines, one Packet (demo/flows.py) per TCP packet: timestamps, addresses, ports, flags, lengths, SNI
     demo.server LiveSource           (normal user, never root)
@@ -312,7 +312,7 @@ def diagnose(f: dict) -> List[str]:
 # ---------------------------------------------------------------------------------------------- dumpcap
 def dumpcap_cmd(dumpcap: str, iface: str, cfg: dict, sudo: bool = False, duration: Optional[float] = None) -> List[str]:
     cmd = (["sudo", "-n"] if sudo else []) + [dumpcap, "-i", iface, "-f", cfg["bpf_filter"], "-s", str(cfg["snaplen"]),
-                                             "-p", "-P", "-q", "-w", "-"]
+                                             "-p", "-F", "pcap", "-q", "-w", "-"]
     if duration:
         cmd += ["-a", f"duration:{int(duration)}"]
     return cmd

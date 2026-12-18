@@ -38,6 +38,7 @@ demo/data/
 demo/tests/fixtures/
 demo/VALIDATION.md
 results/demo_ipt_rounding.json
+results/demo_live_diagnosis.json
 
 # --- archived random-split run (results/archive_random_val/): large files stay local; the processed npz are in
 #     commit 53e2bb7 (results/processed/*.npz)
