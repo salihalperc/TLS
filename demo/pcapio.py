@@ -3,7 +3,7 @@ demo/pcapio.py
 Minimal streaming pcap / pcapng reader and classic-pcap writer (no third-party dependency).
 
 read_frames(f)  -> iterator of Frame(ts_us, linktype, data, orig_len) from a binary file object or pipe
-                   (dumpcap -P -w - writes classic pcap to stdout; Wireshark GUI saves pcapng; both are read).
+                   (dumpcap -F pcap -w - writes classic pcap to stdout; Wireshark GUI saves pcapng; both are read).
 PcapWriter      -> classic pcap, microsecond timestamps, little-endian; used by `demo.capture record` to write
                    TRIMMED frames (headers + ClientHello only; see demo/capture.py). orig_len is kept, so tshark
                    still derives tcp.len from the IP header.

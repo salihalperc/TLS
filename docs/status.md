@@ -36,10 +36,10 @@
   data (see Verified), but docs/ppi_definition.md still carries the old hardcoded 100 % values from scripts/verify_ppi.py.
 - RF re-fit agrees 99.54 % with original run (not bit-identical); report keeps original RF numbers.
 - 8.7 % of matched flows differ in BYTES/PACKETS/DURATION only (cause unverified).
-- IPT quantisation rule (floor / round / difference of ms-truncated timestamps) cannot be determined from integer data; demo uses `ipt_rounding: floor` provisionally (demo/config.yaml). Sources: ipfixprobe PSTATS stores `struct timeval` (us) per packet and exports raw timestamps (src/plugins/process/pstats/src/pstats.hpp, commit 1a80553); datazoo reads PPI already as ms IPT; the conversion step is not published. Decided on own traffic in M3 (task in demo_design.md §15).
+- IPT quantisation rule (floor / round / difference of ms-truncated timestamps) cannot be determined from integer data; demo uses `ipt_rounding: floor` provisionally (demo/config.yaml). Sources: ipfixprobe PSTATS stores `struct timeval` (us) per packet and exports raw timestamps (src/plugins/process/pstats/src/pstats.hpp, commit 1a80553); datazoo reads PPI already as ms IPT; the conversion step is not published. Decided on own traffic in M3 (task in demo_design.md §15). Closed (Dec 18): floor kept, see "M3 live validation" below.
 - Demo BYTES/PACKETS = IP length / count over all packets per direction: definition unverified (RF input only).
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
-- Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review.
+- Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review. (Update Dec 18: these three M3 items are closed, see "M3 live validation" below.)
 
 ## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 9 DONE (Dec 11)
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
@@ -243,6 +243,36 @@
 - Checks: report numbers re-derived from verified_numbers.json (all found, no conflicting roundings), banned phrases 0,
   8 figure paths exist, README `--check` OK, tests/test_artifacts.py 8/8. results/tables and figures were not
   regenerated (they do not show the ablation).
+
+## M3 live validation (Dec 18, commit 05ffd5a) - CLOSED
+- Rehearsal: demo/data/rehearsal.pcap (git-ignored), 2026-12-18 09:14-09:24 (597 s), en0, `tcp port 443`, QUIC
+  disabled in Chrome (user-reported). 139,440 TCP packets, 520 5-tuples, 319 ClientHello (all with SNI), 29 with the
+  ECH extension (SNIs are real host names: likely GREASE ECH). Details and all tables: demo/VALIDATION.md (git-ignored).
+- Own-traffic parity: demo/tests/test_pcap_parity.py 3/3 (fixture: 67 streams, 1,136 packets); test_capture 9/9.
+- ipt_rounding: floor kept (pre-set rule; modes differ by at most 1 top-1 / 2 top-3 flows; results/demo_ipt_rounding.json,
+  git-ignored). Mode choice and live accuracy come from the same pcap.
+- Live accuracy (floor, 170 flows with a reference label): top-1 20 (11.8 %), top-3 50 (29.4 %); tau split
+  >= 0.5: n 75, 10 / 19; < 0.5: n 95, 10 / 31. Source: results/demo_live_diagnosis.json (git-ignored; keys
+  accuracy, tau_split_and_grammarly, category_level). Domain-shift finding, not a report metric.
+- Diagnosis (diagnostics, not evaluations): ClientHello-size counterfactual no gain; client SYN MSS 1460, server
+  SYN-ACK MSS 1340-1420 (cause unverified); full-size remap {1392,1412,1420} -> 1448/1460: +5/+6 top-1; PPI definition
+  differences small (4 retransmitted packets in 4 flows). Conclusion: shift not reducible to one factor.
+- dumpcap `-P` (deprecated) -> `-F pcap` in demo/capture.py (+ assertion in demo/tests/test_capture.py, docstring in
+  demo/pcapio.py); dumpcap 4.6.9 output on the pipe checked: classic pcap magic.
+- Report: §9 live accuracy + diagnosis paragraph (aggregates only), §9 own-traffic parity, §11 live-gap limitation.
+- Diagnosis scripts were run from a session scratchpad (not in the repo); the JSON keys carry their definitions.
+
+## Category-level evaluation (Dec 18, commit 26eae1c)
+- scripts/verify_report_numbers.py --reuse-latency: new key `metrics_category_level` only (no other value changed).
+  Test y_true / y_pred mapped service -> category_name (results/processed/label_map.json, 21 categories, all in test).
+  Service-trained models evaluated at category level, not models trained on categories.
+- Category accuracy / macro-F1: RF 0.7734 / 0.7533; MLP final 0.5661 ± 0.0031 / 0.5136 ± 0.0049 (n=5); MLP ablation
+  0.6622 ± 0.0028 / 0.6126 ± 0.0037 (n=5); CNN 0.9020 ± 0.0023 / 0.8794 ± 0.0042 (n=3). CNN seed 1: 2,085 of 21,214
+  service errors (9.8 %) stay inside the true category.
+- Live (git-ignored): category top-1 30 / 170 (17.6 %) vs 20 at service level.
+- Report: new §5.6 Category-level view; one sentence in §9. Checks: table cells vs JSON keys all match,
+  tests/test_artifacts.py 8/8. The banned-phrase list is not stored in the repo; a scan for overclaiming words found
+  no hits in the new text.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).
