@@ -350,12 +350,20 @@ def cmd_check(args, cfg) -> int:
     return 0
 
 
+def _raise_interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
 def cmd_live(args, cfg) -> int:
-    proc = _spawn(args, cfg)
+    # The server stops this process with SIGTERM (mode switch, shutdown). Turn it into KeyboardInterrupt so the
+    # finally block below stops dumpcap; without it, dumpcap would outlive us until its next write hit a closed pipe.
+    signal.signal(signal.SIGTERM, _raise_interrupt)
+    proc = None
     ex = Extractor(cfg["max_client_hello_bytes"], cfg["max_client_hello_segments"])
     out = sys.stdout
     n, lag_sum, last_report = 0, 0.0, time.monotonic()
     try:
+        proc = _spawn(args, cfg)
         for fr in read_frames(proc.stdout):
             r = ex.feed(fr)
             if r is None:
@@ -371,7 +379,8 @@ def cmd_live(args, cfg) -> int:
     except (BrokenPipeError, KeyboardInterrupt):
         pass
     finally:
-        _stop(proc)
+        if proc is not None:
+            _stop(proc)
     return 0
 
 

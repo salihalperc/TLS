@@ -6,6 +6,8 @@ const rows = new Map();          // flow_id -> latest flow_update
 let selected = null;
 let detailTimer = null;
 let ws = null;
+let tau = 0.5;                   // display threshold (server: POST /api/config); a row is uncertain if top-1 < tau
+let tauDragging = false;
 
 const $ = (id) => document.getElementById(id);
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -133,19 +135,19 @@ function renderRow(tr, f) {
   if (!c) {
     pred.append(el("span", "collecting", "collecting…"));
   } else {
-    const name = el("span", "pred-name", c.top3[0][0] + (c.uncertain ? " ?" : ""));
+    const uncertain = c.top3[0][1] < tau;          // recomputed here so a new τ applies to every shown row
+    const name = el("span", "pred-name", c.top3[0][0] + (uncertain ? " ?" : ""));
     pred.append(name);
     if (!c.final) { tr.classList.add("provisional"); pred.append(el("span", "tag", `provisional (n<${nT})`)); }
-    if (c.uncertain) { tr.classList.add("uncertain"); pred.append(el("span", "tag", "uncertain")); }
+    if (uncertain) { tr.classList.add("uncertain"); pred.append(el("span", "tag", "uncertain")); }
     pred.append(el("span", "pred-cat", c.category ?? ""));
-    pred.title = "Top-3: " + c.top3.map(([n, p]) => `${n} ${pct(p)}`).join(", ");
+    tr.title = pred.title = "Top-3: " + c.top3.map(([n, p]) => `${n} ${pct(p)}`).join(", ");
     const wrap = el("div", "conf"), track = el("div", "conf-track"), fill = el("div", "conf-fill");
     fill.style.width = `${(100 * c.top3[0][1]).toFixed(1)}%`;
     track.append(fill); wrap.append(track, el("span", null, pct(c.top3[0][1], 0)));
     conf.append(wrap);
   }
   tr.append(pred, conf);
-  tr.append(el("td", "match-na", f.rf ? f.rf.top3[0][0] : "–"));
   const m = el("td");
   if (f.match === true) { m.className = "match-yes"; m.textContent = "✓"; m.title = "match"; m.setAttribute("aria-label", "match"); }
   else if (f.match === false) {
@@ -181,6 +183,19 @@ function upsert(f, fresh) {
   else if (selected === null && f.cnn && f.cnn.final) select(f.flow_id);   // never leave the detail panel empty
 }
 
+function rerenderRows() {
+  for (const tr of $("flows").tBodies[0].rows) {
+    const f = rows.get(tr.dataset.id);
+    if (f) renderRow(tr, f);
+  }
+}
+
+function clearTable() {
+  rows.clear(); $("flows").tBodies[0].replaceChildren();
+  selected = null; currentDetail = null;
+  $("detail").hidden = true; $("detail-empty").hidden = false; $("detail-id").textContent = "select a row";
+}
+
 function select(fid) {
   selected = fid;
   for (const r of $("flows").tBodies[0].rows) r.classList.toggle("selected", r.dataset.id === fid);
@@ -195,6 +210,7 @@ function showStats(s) {
   $("k-prov").textContent = `${fmt(s.provisional_predictions)} provisional predictions so far`;
   $("k-acc").textContent = s.comparable ? `${fmt(s.matched)} / ${fmt(s.comparable)} = ${pct(s.running_accuracy, 0)}` : "–";
   $("k-top3").textContent = s.comparable ? `top-3: ${fmt(s.top3_matched)} / ${fmt(s.comparable)} = ${pct(s.running_top3_accuracy, 0)}` : " ";
+  $("k-tau").textContent = `τ = ${tau.toFixed(2)}`;
   $("k-lat").textContent = s.mean_latency_ms == null ? "–" : `${s.mean_latency_ms.toFixed(1)} ms`;
   const entries = Object.entries(s.category_counts || {});
   const top = entries.slice(0, 8);
@@ -207,14 +223,40 @@ function showStats(s) {
   if (s.status) showStatus(s.status);
 }
 
+function setTau(t) {
+  if (t == null || t === tau) return;
+  tau = t;
+  if (!tauDragging) { $("tau").value = String(t); $("tau-val").textContent = t.toFixed(2); }
+  $("k-tau").textContent = `τ = ${t.toFixed(2)}`;
+  rerenderRows();
+}
+
 function showStatus(st) {
   $("mode").textContent = st.mode.toUpperCase();
-  const src = st.mode === "dataset" ? `CESNET-TLS22 test flows (${st.source}) · speed ${st.speed}×`
-                                    : `live capture on ${st.interface} (${st.bpf_filter})`;
+  let src;
+  if (st.mode === "dataset") src = `CESNET-TLS22 test flows (${st.source}) · speed ${st.speed}×`;
+  else if (st.mode === "pcap") {
+    const p = st.pcap || {};
+    src = `pcap replay ${st.source} · ${st.speed === "max" ? "max speed" : `speed ${st.speed}×`} · ` +
+          `${fmt(p.packets_replayed)} / ${fmt(p.packets_total)} packets (${p.replay_time_s} / ${p.duration_s} s)`;
+  } else src = `live capture on ${st.interface} (${st.bpf_filter})`;
   $("status-line").textContent =
     `${src} · model ${st.model} · quiet trigger ${st.quiet_trigger_s} s · IPT ${st.ipt_rounding}` +
     (st.source_error ? ` · CAPTURE ERROR: ${st.source_error}` : "") +
     (st.source_exhausted && !st.source_error ? " · source finished" : "");
+  const why = [];
+  for (const b of document.querySelectorAll(".mode-btn")) {
+    const m = b.dataset.mode, av = (st.modes || {})[m] || { available: true };
+    b.setAttribute("aria-pressed", String(m === st.mode));
+    b.setAttribute("aria-disabled", String(!av.available));   // not `disabled`: the tooltip must still show
+    b.title = av.available ? `switch to ${m} mode` : `unavailable: ${av.reason}`;
+    if (!av.available) why.push(`${b.textContent} unavailable: ${av.reason}`);
+  }
+  $("mode-why").textContent = why.join(" · ");
+  $("mode-why").hidden = !why.length;
+  if (st.mode === "pcap" && st.speed != null) $("pcap-speed").value = String(st.speed);
+  $("tau").max = String(st.tau_max ?? 0.9);
+  setTau(st.tau);
   $("ref-head").textContent = st.mode === "dataset" ? "Dataset label" : "SNI (reference)";
   $("k-acc-label").textContent = st.mode === "dataset" ? "Running accuracy vs dataset label" : "Running accuracy vs SNI label";
   const b = $("pause");
@@ -224,11 +266,42 @@ function showStatus(st) {
 
 $("pause").addEventListener("click", async () => {
   const paused = $("pause").getAttribute("aria-pressed") !== "true";
-  try {
-    const r = await fetch("/api/pause", { method: "POST", headers: { "Content-Type": "application/json" },
-                                          body: JSON.stringify({ paused }) });
-    if (r.ok) showStatus(await r.json());
-  } catch (e) { /* banner */ }
+  try { showStatus(await postJson("/api/pause", { paused })); } catch (e) { /* banner */ }
+});
+
+async function postJson(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || `HTTP ${r.status}`);
+  return j;
+}
+
+function modeMsg(text) {
+  $("mode-msg").textContent = text || "";
+  $("mode-msg").hidden = !text;
+}
+
+async function switchMode(mode) {
+  const body = { mode };
+  if (mode === "pcap") body.speed = $("pcap-speed").value;
+  modeMsg(`switching to ${mode}…`);
+  try { showStatus(await postJson("/api/mode", body)); modeMsg(""); }   // the server also sends a new snapshot
+  catch (e) { modeMsg(`Mode switch failed: ${e.message}`); }
+}
+for (const b of document.querySelectorAll(".mode-btn"))
+  b.addEventListener("click", () => {
+    if (b.getAttribute("aria-disabled") === "true") { modeMsg(b.title); return; }
+    switchMode(b.dataset.mode);
+  });
+$("pcap-speed").addEventListener("change", () => {
+  if ($("mode").textContent === "PCAP") switchMode("pcap");             // restart the replay at the new speed
+});
+
+$("tau").addEventListener("input", () => { tauDragging = true; $("tau-val").textContent = Number($("tau").value).toFixed(2); });
+$("tau").addEventListener("change", async () => {
+  tauDragging = false;
+  try { const st = await postJson("/api/config", { tau: Number($("tau").value) }); setTau(st.tau); }
+  catch (e) { modeMsg(`τ not set: ${e.message}`); }
 });
 
 // ---------------------------------------------------------------- offline panel
@@ -244,7 +317,7 @@ async function loadOffline() {
   const ms = (x) => (x.std == null ? x.mean.toFixed(4) : `${x.mean.toFixed(4)} ± ${x.std.toFixed(4)}`);
   for (const mod of m.models) {
     const tr = el("tr");
-    tr.append(el("td", null, mod.name + (mod.shown_live ? " (live)" : "")),
+    tr.append(el("td", mod.ablation ? "ablation" : null, mod.name + (mod.shown_live ? " (live)" : "")),
               el("td", null, ms(mod.test_macro_f1)), el("td", null, ms(mod.test_accuracy)),
               el("td", null, `${mod.test_macro_f1.n_seeds} ${mod.test_macro_f1.n_seeds === 1 ? "run" : "seeds"}`));
     t.append(tr);
@@ -252,7 +325,8 @@ async function loadOffline() {
   box.append(t);
   box.append(el("div", "off-note",
     `Train ${m.train_period} → val ${m.val_period} → test ${m.test_period} · ${fmt(m.num_classes)} services · ${fmt(m.test_flows)} test flows · ` +
-    `± = sample std over seeds. Live model: ${m.demo_model.tag} (test macro-F1 ${m.demo_model.test_macro_f1.toFixed(4)}).`));
+    `± = sample std over seeds. Live model: ${m.demo_model.tag} (test macro-F1 ${m.demo_model.test_macro_f1.toFixed(4)}). ` +
+    `The RF and MLPs are not used live.`));
   $("off-src").textContent = `from ${m.source}`;
   $("k-lat-off").textContent = `offline CPU: ${m.offline_cpu_ms_per_1k_flows.toFixed(1)} ms / 1,000 flows`;
 }
@@ -263,14 +337,17 @@ function connect() {
   ws.onopen = () => { $("banner").hidden = true; };
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
-    if (m.type === "snapshot") {
-      rows.clear(); $("flows").tBodies[0].replaceChildren();
+    if (m.type === "snapshot") {               // on connect and after every mode switch
+      clearTable();
+      showStatus(m.status);
       m.flows.forEach((f) => upsert(f, false));
-      showStatus(m.status); showStats(m.stats);
+      showStats(m.stats);
     } else if (m.type === "flow_update") {
       upsert(m, !rows.has(m.flow_id));
     } else if (m.type === "stats") {
       showStats(m);
+    } else if (m.type === "config") {
+      setTau(m.tau);
     }
   };
   ws.onclose = () => { $("banner").hidden = false; setTimeout(connect, 2000); };
