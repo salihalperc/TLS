@@ -260,7 +260,12 @@
 - dumpcap `-P` (deprecated) -> `-F pcap` in demo/capture.py (+ assertion in demo/tests/test_capture.py, docstring in
   demo/pcapio.py); dumpcap 4.6.9 output on the pipe checked: classic pcap magic.
 - Report: §9 live accuracy + diagnosis paragraph (aggregates only), §9 own-traffic parity, §11 live-gap limitation.
-- Diagnosis scripts were run from a session scratchpad (not in the repo); the JSON keys carry their definitions.
+- Reproducible: `venv/bin/python scripts/diagnose_live_pcap.py demo/data/rehearsal.pcap` writes
+  results/demo_live_diagnosis.json (git-ignored; parts accuracy, distributions, cf_clienthello, cf_fullsize, tau,
+  category; `--parts` selects). Rerun Dec 18: every value used in report §9 unchanged. Changes vs the first
+  (scratchpad) run: frac_minus1 p10/p90 now filled, key sizes_gt_1500_any_live_flow -> flows_with_size_gt_1448,
+  new keys syn_mss, first_client_size_live, live_sizes; grammarly median top-1 probability 0.7254 (np.median; the
+  first run took the upper middle value 0.7431; VALIDATION.md corrected to 0.73).
 
 ## Category-level evaluation (Dec 18, commit 26eae1c)
 - scripts/verify_report_numbers.py --reuse-latency: new key `metrics_category_level` only (no other value changed).
