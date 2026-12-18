@@ -368,6 +368,167 @@
       "note": "differences of mean test macro-F1 (CNN n=3, MLP final n=5, MLP ablation n=5, RF n=1); training settings were changed together, so no single setting's share is known"
     }
   },
+  "metrics_category_level": {
+    "source": "results/predictions/{rf,mlp_seed1-5,mlp_cnnsettings_seed1-5,cnn_seed1-3}_preds.npz (y_test_true, y_test_pred) mapped service -> category_name via results/processed/label_map.json",
+    "note": "service-trained models evaluated at category level (a service prediction counts as correct if its category equals the true service's category); these are NOT models trained on categories. Macro-F1 over the categories present in y_true or y_pred; mean +- sample std (ddof=1) over seeds.",
+    "n_categories_in_label_map": 21,
+    "n_categories_in_test": 21,
+    "categories_without_test_support": [],
+    "models": {
+      "rf": {
+        "category_test_accuracy": 0.773365,
+        "category_test_macro_f1": 0.7533292893652558,
+        "service_test_accuracy": 0.74674,
+        "service_test_macro_f1": 0.690854955951366,
+        "n_runs": 1
+      },
+      "mlp": {
+        "category_test_accuracy": {
+          "mean": 0.566071,
+          "std_ddof1": 0.003073293022150665,
+          "n_seeds": 5,
+          "per_seed": [
+            0.56646,
+            0.56611,
+            0.56977,
+            0.566785,
+            0.56123
+          ]
+        },
+        "category_test_macro_f1": {
+          "mean": 0.5135742109536097,
+          "std_ddof1": 0.004942774822965363,
+          "n_seeds": 5,
+          "per_seed": [
+            0.5137495478954138,
+            0.5148804655170479,
+            0.5208075850287132,
+            0.5109034460904782,
+            0.5075300102363949
+          ]
+        },
+        "service_test_accuracy": {
+          "mean": 0.523568,
+          "std_ddof1": 0.003195865688667126,
+          "n_seeds": 5,
+          "per_seed": [
+            0.52192,
+            0.5253,
+            0.526875,
+            0.52491,
+            0.518835
+          ]
+        },
+        "service_test_macro_f1": {
+          "mean": 0.4470461884250655,
+          "std_ddof1": 0.0035205978308634703,
+          "n_seeds": 5,
+          "per_seed": [
+            0.4446164080705748,
+            0.4484513846661583,
+            0.44984474524548174,
+            0.4501775734730044,
+            0.44214083067010834
+          ]
+        }
+      },
+      "mlp_cnnsettings": {
+        "category_test_accuracy": {
+          "mean": 0.6621940000000001,
+          "std_ddof1": 0.002760116392473339,
+          "n_seeds": 5,
+          "per_seed": [
+            0.663105,
+            0.665555,
+            0.65825,
+            0.66086,
+            0.6632
+          ]
+        },
+        "category_test_macro_f1": {
+          "mean": 0.6126099924280979,
+          "std_ddof1": 0.0036800462194901407,
+          "n_seeds": 5,
+          "per_seed": [
+            0.6117670025141521,
+            0.6170631541302276,
+            0.6070679874995566,
+            0.6128513845677231,
+            0.6143004334288301
+          ]
+        },
+        "service_test_accuracy": {
+          "mean": 0.6252660000000001,
+          "std_ddof1": 0.0030315206580196863,
+          "n_seeds": 5,
+          "per_seed": [
+            0.62605,
+            0.629035,
+            0.62118,
+            0.62343,
+            0.626635
+          ]
+        },
+        "service_test_macro_f1": {
+          "mean": 0.5382855585913487,
+          "std_ddof1": 0.0047948572970964425,
+          "n_seeds": 5,
+          "per_seed": [
+            0.5395822654362019,
+            0.5422344748577154,
+            0.5300793626837931,
+            0.5385486575012012,
+            0.5409830324778327
+          ]
+        }
+      },
+      "cnn": {
+        "category_test_accuracy": {
+          "mean": 0.9019516666666666,
+          "std_ddof1": 0.002311283914479861,
+          "n_seeds": 3,
+          "per_seed": [
+            0.904355,
+            0.901755,
+            0.899745
+          ]
+        },
+        "category_test_macro_f1": {
+          "mean": 0.8794053044181886,
+          "std_ddof1": 0.004236091875955317,
+          "n_seeds": 3,
+          "per_seed": [
+            0.8827985505013717,
+            0.8807597279422458,
+            0.8746576348109484
+          ]
+        },
+        "service_test_accuracy": {
+          "mean": 0.8915433333333334,
+          "std_ddof1": 0.002479724447057243,
+          "n_seeds": 3,
+          "per_seed": [
+            0.89393,
+            0.89172,
+            0.88898
+          ]
+        },
+        "service_test_macro_f1": {
+          "mean": 0.8564736431044923,
+          "std_ddof1": 0.004984292273260084,
+          "n_seeds": 3,
+          "per_seed": [
+            0.8598914330656303,
+            0.8587750103723851,
+            0.8507544858754614
+          ]
+        }
+      }
+    },
+    "cnn_seed1_service_errors": 21214,
+    "cnn_seed1_service_errors_within_true_category": 2085,
+    "cnn_seed1_share_of_service_errors_within_true_category": 0.09828415197511077
+  },
   "training_logs": {
     "cnn_seed1_log.csv": {
       "epochs_run": 50,

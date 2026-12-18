@@ -148,6 +148,51 @@ def main(with_datazoo: bool, reuse_latency: bool = False):
     }
     out["metrics"] = res
 
+    # ---------------- 3b. category-level view of the same test predictions ----------------
+    # Service-trained models evaluated at category level: y_true / y_pred (service ids) are mapped to
+    # category_name of results/processed/label_map.json. No model was trained on categories.
+    cats = sorted({label_map[str(i)]["category_name"] for i in range(K)})
+    to_cat = np.array([cats.index(label_map[str(i)]["category_name"]) for i in range(K)])
+
+    def cat_scores(f):
+        p = np.load(f)
+        t, q = to_cat[p["y_test_true"]], to_cat[p["y_test_pred"]]
+        return accuracy_score(t, q), f1_score(t, q, average="macro")
+
+    cl = {}
+    for model, files in [("rf", [f"{PRED}/rf_preds.npz"]),
+                         ("mlp", [f"{PRED}/mlp_seed{s}_preds.npz" for s in range(1, 6)]),
+                         ("mlp_cnnsettings", [f"{PRED}/mlp_cnnsettings_seed{s}_preds.npz" for s in range(1, 6)]),
+                         ("cnn", [f"{PRED}/cnn_seed{s}_preds.npz" for s in range(1, 4)])]:
+        sc = [cat_scores(f) for f in files]
+        if model == "rf":
+            cl[model] = {"category_test_accuracy": float(sc[0][0]), "category_test_macro_f1": float(sc[0][1]),
+                         "service_test_accuracy": res["rf"]["test_accuracy"],
+                         "service_test_macro_f1": res["rf"]["test_macro_f1"], "n_runs": 1}
+        else:
+            cl[model] = {"category_test_accuracy": ms([a for a, _ in sc]),
+                         "category_test_macro_f1": ms([b for _, b in sc]),
+                         "service_test_accuracy": res[model]["test_accuracy"],
+                         "service_test_macro_f1": res[model]["test_macro_f1"]}
+    p1 = np.load(f"{PRED}/cnn_seed1_preds.npz")
+    err = p1["y_test_true"] != p1["y_test_pred"]
+    same = to_cat[p1["y_test_true"][err]] == to_cat[p1["y_test_pred"][err]]
+    yt_cat = to_cat[ys["test"]]
+    out["metrics_category_level"] = {
+        "source": "results/predictions/{rf,mlp_seed1-5,mlp_cnnsettings_seed1-5,cnn_seed1-3}_preds.npz "
+                  "(y_test_true, y_test_pred) mapped service -> category_name via results/processed/label_map.json",
+        "note": "service-trained models evaluated at category level (a service prediction counts as correct if its "
+                "category equals the true service's category); these are NOT models trained on categories. "
+                "Macro-F1 over the categories present in y_true or y_pred; mean +- sample std (ddof=1) over seeds.",
+        "n_categories_in_label_map": len(cats),
+        "n_categories_in_test": int(len(np.unique(yt_cat))),
+        "categories_without_test_support": [c for i, c in enumerate(cats) if i not in set(yt_cat.tolist())],
+        "models": cl,
+        "cnn_seed1_service_errors": int(err.sum()),
+        "cnn_seed1_service_errors_within_true_category": int(same.sum()),
+        "cnn_seed1_share_of_service_errors_within_true_category": float(same.mean()),
+    }
+
     # ---------------- 4. epochs from training logs ----------------
     ep = {}
     for f in sorted(f for f in os.listdir(LOGS) if f.endswith(".csv")):

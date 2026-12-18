@@ -226,6 +226,19 @@ This split follows one path (training settings changed on the MLP, then input + 
 - Seeds 1, 2 and 5 ran the full 50 epochs (`metrics.mlp_cnnsettings.seeds_stopped_at_max_epochs`), so, as for the CNN, the ablation score may be a lower bound.
 - **Training time.** Wall-clock `train_time_sec` is 448 ± 188 s (`metrics.mlp_cnnsettings.train_time_sec`), inflated by stalls: seed 3 epoch 4 took 466.2 s and seed 2 epochs 44–46 took 15.8, 26.0 and 36.6 s, against seed medians of 6.58 s and 6.80 s (`metrics.mlp_cnnsettings.stalls_flagged`; likely system sleep or App Nap, cause unverified). Median epoch time × epochs run gives 331 ± 32 s (`metrics.mlp_cnnsettings.train_time_median_epoch_x_epochs_s`). The stalls affect only wall-clock time, not the trained weights or the scores.
 
+
+### 5.6 Category-level view
+The project proposal targeted the service category; the models were trained on the 183 services, so this table shows how their test predictions score when the true and predicted service are both mapped to the service's category (21 categories, `category_name` in `results/processed/label_map.json`). These are service-trained models evaluated at category level, not models trained on categories.
+
+| Model | n | Service accuracy | Category accuracy | Service macro-F1 | Category macro-F1 |
+|---|---|---|---|---|---|
+| Random Forest | 1 | 0.7467 | 0.7734 | 0.6909 | 0.7533 |
+| MLP final | 5 | 0.5236 ± 0.0032 | 0.5661 ± 0.0031 | 0.4470 ± 0.0035 | 0.5136 ± 0.0049 |
+| MLP ablation | 5 | 0.6253 ± 0.0030 | 0.6622 ± 0.0028 | 0.5383 ± 0.0048 | 0.6126 ± 0.0037 |
+| 1D-CNN | 3 | 0.8915 ± 0.0025 | 0.9020 ± 0.0023 | 0.8565 ± 0.0050 | 0.8794 ± 0.0042 |
+
+Source: `metrics_category_level.models.{rf,mlp,mlp_cnnsettings,cnn}.{service,category}_test_{accuracy,macro_f1}` (mean ± sample std over seeds; from `results/predictions/*_preds.npz`). All 21 categories occur in the test set (`n_categories_in_test`). The CNN gains least: only 2,085 of its 21,214 seed-1 service errors (9.8 %) stay inside the true category (`metrics_category_level.cnn_seed1_share_of_service_errors_within_true_category`), so most of its errors also count as errors at category level.
+
 ---
 
 ## 6. Error Analysis (1D-CNN)
@@ -330,7 +343,7 @@ The demo applies the trained CNN to live traffic on the presenter's own laptop a
 - **Provisional predictions:** a flow with fewer than 30 payload packets that is quiet for 5 s (`flows.quiet_trigger_s`) gets a provisional prediction on its zero-padded sequence. Such predictions were not evaluated offline.
 - **Timeouts from the data:** a flow ends after `idle_timeout_s` = 300 s without packets or when its duration reaches `active_timeout_s` = 319 s. Both are the ceiling of the largest in-PPI gap (`results/demo_ppi_facts.json` → `max_ipt_ms_all_splits`) and of the largest first-to-last payload span (`max_ppi_span_ms_all_splits`) over all stored splits, so no stored flow is split; `demo/tests/test_dataset_parity.py` checks this.
 - **Offline parity:** on the stored test flows, the demo's packet path rebuilds the stored CNN tensors exactly (`demo/tests/test_dataset_parity.py`). Parity of live packets against tshark passes on a synthetic pcap and on a recording of own traffic (67 TCP streams, 1,136 packets; `demo/tests/test_pcap_parity.py`).
-- **Live accuracy (rehearsal, 10 min of own browsing, QUIC disabled):** 319 flows were classified. 170 of them have an SNI that maps to a training class; on these the CNN's top-1 is correct for 20 (11.8 %) and top-3 for 50 (29.4 %). Flows with a top-1 probability ≥ τ (n = 75) score 10 top-1 / 19 top-3, those below τ (n = 95) 10 / 31, so τ does not separate right from wrong predictions here. Source: `results/demo_ipt_rounding.json` (mode `floor`) and `results/demo_live_diagnosis.json`; both are git-ignored because they come from own traffic. The IPT rounding mode (floor, kept) was checked on the same recording; the three modes differ by at most one top-1 flow.
+- **Live accuracy (rehearsal, 10 min of own browsing, QUIC disabled):** 319 flows were classified. 170 of them have an SNI that maps to a training class; on these the CNN's top-1 is correct for 20 (11.8 %) and top-3 for 50 (29.4 %). At category level (top-1 service mapped to its category, as in Section 5.6) 30 of the 170 (17.6 %) are correct (`results/demo_live_diagnosis.json` → `category_level`). Flows with a top-1 probability ≥ τ (n = 75) score 10 top-1 / 19 top-3, those below τ (n = 95) 10 / 31, so τ does not separate right from wrong predictions here. Source: `results/demo_ipt_rounding.json` (mode `floor`) and `results/demo_live_diagnosis.json`; both are git-ignored because they come from own traffic. The IPT rounding mode (floor, kept) was checked on the same recording; the three modes differ by at most one top-1 flow.
 - **Live diagnosis:** the gap is a domain shift that does not reduce to one factor. The TLS ClientHello is not the cause: 272 of 319 live first client packets have the training median size (517 B), and setting all of them to it gives no gain. The clearest input shift is the full-size segment: every client announces MSS 1460, but the servers announce 1340–1420, so full-size live packets are 1392–1420 B, sizes that make up 1.4 % of the training full-size packets (1460, 1380 and 1448 make up 67.6 %). Mapping these live sizes to 1448 or 1460 raises top-1 by only 5–6 of 170 flows (top-3 by 1). Differences between our PPI assembly and the dataset's definition (retransmissions, keep-alives, coalesced frames) touch 4 packets in 4 flows. These counterfactuals are diagnostics, not evaluations. Live numbers are a domain-shift finding on one recording, not report metrics.
 
 ---
