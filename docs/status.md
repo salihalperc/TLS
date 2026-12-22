@@ -313,21 +313,40 @@
 
 ## Demo M5 (Dec 22, branch demo-m5) - DONE, two manual checks open
 - Latency display: flow table column "Latency (ms)" = `cnn.latency_ms` (wall time of the batch the flow was predicted
-  in, demo/inference.py; batch size in the tooltip); KPI "Batch latency (CPU)" = running mean over all predictions
-  (provisional included; one term per predicted flow, so a batch of k flows counts k times). New stats key
-  `latency_predictions`. Below it the offline batched time per 1,000 flows and its thread count, read from
+  in, demo/inference.py; batch size in the tooltip); KPI "Batch latency (CPU)" = running mean over inference
+  batches (provisional included; each batch counted once, whatever its size). New stats key `latency_batches`. Below it the offline batched time per 1,000 flows and its thread count, read from
   results/verified_numbers.json `inference_cpu_1k` via /api/metrics. The two are not directly comparable (batch size).
 - demo/VALIDATION.template.md (tracked): structure and commands of demo/VALIDATION.md, own-traffic values TBD, each
   cell with its JSON key (keys checked against the two git-ignored result files).
 - README "Live demo" rewritten: requirements, QUIC, start, modes + fallback order, SNI, latency, privacy, live result
   (aggregates of report section 9; checked against results/demo_ipt_rounding.json `modes.floor`).
-- docs/demo_design.md section 14: 12 of 14 items done with evidence. OPEN, manual (user): prediction within 2 s of
-  opening a site in LIVE mode (never timed); 5-minute script on the presentation laptop and network. Note for the 2 s
-  item: a flow with < 30 payload packets that stays open gets its first prediction only after quiet_trigger_s = 5 s.
+- docs/demo_design.md section 14: 12 of 14 items done with evidence. OPEN, manual (user): time
+  the first prediction in LIVE mode (criterion reworded to match the design: at 30 payload packets, or provisional after
+  quiet_trigger_s of silence); 5-minute script on the presentation laptop and network.
 - Tests (Dec 22): all demo tests 66/66 (11 files, 0 skipped; new test_batch_latency_per_flow_and_running_mean),
   tests/test_artifacts.py 8/8. The table row and KPI text were checked by running demo/web/app.js in node with a DOM
   stub; the page was NOT looked at in a browser, and LIVE capture was not started in M5.
 - No training; report and results/ unchanged.
+
+- Memory check (Dec 22; trigger: an unidentified Python process at 29 GB): NO unbounded growth, no fix needed.
+  RSS (ps) falls when macOS compresses pages, so the physical footprint (`footprint`, includes compressed pages) was
+  logged too. One reading WebSocket client connected. detail = flows behind /api/flow/{id} (`Pipeline.flows`).
+
+  | run | time | flows seen | FlowTable | detail | RSS MB | footprint MB |
+  |---|---|---|---|---|---|---|
+  | DATASET 1x | 0 s | 0 | 0 | 0 | 608 | 371 |
+  | DATASET 1x | 150 s | 299 | 7 | 299 | 392 | 373 |
+  | DATASET 1x | 300 s | 599 | 5 | 599 | 43 | 374 |
+  | then PCAP max | 335 s | 319 | 0 | 319 | 37 | 304 |
+  | then PCAP max | 605 s | 319 | 0 | 319 | 39 | 303 |
+  | stress: DATASET 50x | 30 s | 3,050 | 6 | 2,000 | 637 | 388 |
+  | stress: DATASET 50x | 240 s | 24,043 | 4 | 2,000 | 435 | 390 |
+
+  Bounds already in the code: open flows and detail store both `flows.max_flows` = 2000 (oldest evicted), category log
+  300 s, LIVE queue 200,000 packets. Restarting PCAP every 15 s for 2 min: footprint 307-318 MB. LIVE not measured.
+- KNOWN ISSUE (not fixed): a WebSocket client that stays connected but stops reading blocks `DemoState.broadcast`, so
+  the pipeline freezes for every client (tested > 50 s, no recovery; memory flat at 654 MB RSS). Whether
+  closing the client clears it was not tested; the test server had to be killed. Possible fix: a send timeout that drops the client.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

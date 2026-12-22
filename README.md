@@ -173,7 +173,7 @@ To record the pcap for PCAP mode:
 - *SNI (reference)*: the server name from the ClientHello and the training class it maps to. It is only the answer key
   for the match column and the running accuracy, **never a model input** (`demo/tests/test_leakage.py`).
 - *Batch latency (CPU)*: the measured wall time of the inference batch a flow was predicted in (feature building and
-  forward pass), per flow and as a running mean. It does not include the wait for the flow's packets. The line below
+  forward pass), shown for each flow; the headline value is the running mean over batches, each counted once. It does not include the wait for the flow's packets. The line below
   it is the offline time for one large batch (`results/verified_numbers.json` → `inference_cpu_1k`); the two are not
   directly comparable, because live batches hold only a few flows.
 - *τ*: predictions with a top-1 probability below τ are greyed out. This is a display rule, not a calibrated reject

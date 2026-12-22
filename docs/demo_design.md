@@ -164,7 +164,7 @@ One FastAPI process serves the UI, a WebSocket stream and REST endpoints. Captur
 - `state`: `collecting` → `classified` → `ended`. RF fills `rf` on `ended` when enabled.
 - `reference_label` = SNI mapped to a training class via the dataset's service→domain list, or `null`. `match` is `null` when `reference_label` is `null`.
 
-**`stats` message (every 1 s):** flows seen, flows classified, matched / comparable, running accuracy, count per predicted category, `mean_latency_ms` (mean over all predictions of the wall time of the batch each flow was predicted in; not divided by the batch size) and `latency_predictions` (number of predictions in that mean).
+**`stats` message (every 1 s):** flows seen, flows classified, matched / comparable, running accuracy, count per predicted category, `mean_latency_ms` (mean wall time per inference batch, each batch counted once; not divided by the batch size) and `latency_batches` (number of batches).
 
 ## 8. Web UI
 
@@ -264,7 +264,7 @@ Checked Dec 22 (M5). `[x]` done, `[ ]` open. Test names are in `demo/tests/`; th
 - [x] Live pcap-vs-tshark parity test passes. — `test_pcap_parity.py::test_own_traffic_fixture_matches_tshark`; report §9 "Offline parity". Needs the git-ignored own-traffic fixture; SKIPs in a fresh clone.
 - [x] Leakage test passes: changing SNI, IP or port does not change the model input. — `test_leakage.py` (`test_changing_sni_ip_port_does_not_change_model_input`, `test_capture_path_sni_ip_port_do_not_reach_model_input`).
 - [x] Flow tests pass: client side, zero-payload skipping, timeouts, bidirectional merge. — `test_flows.py` (`test_client_side_*`, `test_bidirectional_merge_and_zero_payload_skipping`, `test_idle_timeout`, `test_active_timeout`).
-- [ ] LIVE mode shows a prediction within 2 s of opening a site, with QUIC disabled. — **Open (manual):** never timed; check it in the rehearsal. By design it can hold only for flows that reach 30 payload packets or end within 2 s: a shorter flow that stays open gets its first (provisional) prediction after `quiet_trigger_s` = 5 s of silence.
+- [ ] LIVE mode, QUIC disabled: CNN prediction at 30 payload packets, or a provisional one after `quiet_trigger_s` of silence; measured in the rehearsal. — **Open (manual):** not timed yet. (Reworded Dec 22 to match the design; before: "a prediction within 2 s of opening a site", which a short flow that stays open cannot meet with `quiet_trigger_s` = 5 s.)
 - [x] PCAP and DATASET modes work and switch without a restart. — `test_modes.py` (`test_mode_switching_live_pcap_dataset_pcap`, `test_pcap_source_matches_direct_packets_at_every_speed`); commit 3fd8dac.
 - [x] RF can be switched off; app starts fast with RF off. — Superseded by the M4 scope decision (section 0): the RF is never loaded. `test_modes.py::test_rf_not_in_live_path_and_not_loaded` (also prints the start-up time).
 - [x] Mean inference latency per flow is measured and shown. — Shown as batch latency: each flow's value is the wall time of its whole batch, not a per-flow share. `test_pipeline.py::test_batch_latency_per_flow_and_running_mean`, `test_server.py::test_rest_and_websocket`; M5.

@@ -215,7 +215,7 @@ function showStats(s) {
   $("k-top3").textContent = s.comparable ? `top-3: ${fmt(s.top3_matched)} / ${fmt(s.comparable)} = ${pct(s.running_top3_accuracy, 0)}` : " ";
   $("k-tau").textContent = `τ = ${tau.toFixed(2)}`;
   $("k-lat").textContent = s.mean_latency_ms == null ? "–" : `${s.mean_latency_ms.toFixed(1)} ms`;
-  $("k-lat-n").textContent = `running mean over ${fmt(s.latency_predictions)} predictions`;
+  $("k-lat-n").textContent = `running mean over ${fmt(s.latency_batches)} batches`;
   const entries = Object.entries(s.category_counts || {});
   const top = entries.slice(0, 8);
   const other = entries.slice(8).reduce((a, [, v]) => a + v, 0);
