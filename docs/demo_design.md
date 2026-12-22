@@ -227,12 +227,13 @@ TLS/
     ├── sources.py      # LiveSource, PcapSource, DatasetSource
     ├── sni_map.py      # SNI -> training class (reference label)
     ├── server.py       # FastAPI app, /ws, REST
+    ├── ws_clients.py   # one bounded queue + sender task per WebSocket client; slow clients are closed
     ├── config.yaml     # interface, tau, timeouts, N packets, ports, rf_enabled
     ├── web/            # index.html, app.js, style.css
     ├── pipeline.py     # clock-driven core (FlowTable + inference), testable without a server
     ├── eval_pcap.py    # replays a pcap under all ipt_rounding modes (M3 task)
     ├── data/           # rehearsal.pcap (git-ignored)
-    ├── tests/          # 10 test files; tests/fixtures/ (own traffic) is git-ignored
+    ├── tests/          # 12 test files; tests/fixtures/ (own traffic) is git-ignored
     ├── run_demo.sh     # permission check + start capture + start server
     ├── VALIDATION.template.md  # tracked: structure and commands, all own-traffic values TBD
     └── VALIDATION.md   # git-ignored (own-traffic results)

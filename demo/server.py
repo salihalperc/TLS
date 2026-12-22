@@ -24,6 +24,7 @@ import argparse
 import asyncio
 import contextlib
 import json
+import logging
 import os
 import time
 from typing import Callable, Optional, Set, Tuple
@@ -37,10 +38,12 @@ from demo.flows import FlowTable
 from demo.inference import CnnPredictor
 from demo.pipeline import Pipeline
 from demo.sources import DatasetSource, LiveSource, PcapSource
+from demo.ws_clients import SlowClient, WsClient
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEMO_CONFIG = os.path.join(ROOT, "demo", "config.yaml")
 WEB = os.path.join(ROOT, "demo", "web")
+log = logging.getLogger("uvicorn.error")
 
 
 def offline_metrics() -> dict:
@@ -143,7 +146,8 @@ class DemoState:
         self._live_check = live_check
         self.predictor = CnnPredictor(cfg["inference"]["model"], tau=cfg["inference"]["tau"],
                                       threads=cfg["inference"]["threads"])
-        self.clients: Set[WebSocket] = set()
+        self.clients: Set[WsClient] = set()
+        self.clients_dropped = 0        # closed because a send timed out (server.ws_send_timeout_s)
         self.started = time.time()
         self.mode: Optional[str] = None
         self.source = None
@@ -266,7 +270,8 @@ class DemoState:
               "flows_seen": self.pipeline.n_seen,
               "n_packets": self.table.n_packets, "quiet_trigger_s": self.table.quiet_trigger_s,
               "ipt_rounding": self.table.ipt_rounding, "source_exhausted": self.pipeline.exhausted,
-              "modes": self.availability}
+              "modes": self.availability,
+              "ws_clients": len(self.clients), "ws_clients_dropped": self.clients_dropped}
         if pcap:
             st["pcap"] = {"file": os.path.relpath(self.pcap_path, ROOT), "packets_total": len(self.source.packets),
                           "packets_replayed": self.source.pos,
@@ -279,18 +284,24 @@ class DemoState:
         return {"type": "snapshot", "status": self.status(),
                 "flows": self.pipeline.recent(self.cfg["server"]["max_rows"]), "stats": self.pipeline.stats()}
 
+    def new_client(self, ws: WebSocket) -> WsClient:
+        sc = self.cfg["server"]
+        c = WsClient(ws, self.snapshot, queue_max=sc["ws_queue_max"], send_timeout_s=sc["ws_send_timeout_s"])
+        c.push(self.snapshot())
+        self.clients.add(c)
+        return c
+
     async def broadcast(self, msgs) -> None:
-        if not msgs or not self.clients:
-            return
-        dead = []
-        for ws in list(self.clients):
-            try:
-                for m in msgs:
-                    await ws.send_json(m)
-            except Exception:
-                dead.append(ws)
-        for ws in dead:
-            self.clients.discard(ws)
+        """Queue msgs for every client; never waits for a client (demo/ws_clients.py)."""
+        step, switches = max(1, self.cfg["server"]["ws_queue_max"] // 2), self.switches
+        for i in range(0, len(msgs), step):
+            if i:
+                await asyncio.sleep(0)          # a burst larger than the queue: let the sender tasks run in between
+                if self.switches != switches:   # mode switched meanwhile: the rest belongs to the old source
+                    return
+            for c in list(self.clients):
+                for m in msgs[i:i + step]:
+                    c.push(m)
 
     async def run(self) -> None:
         tick, every = self.cfg["server"]["tick_s"], self.cfg["server"]["stats_every_s"]
@@ -387,15 +398,31 @@ def create_app(config_path: str = DEMO_CONFIG, kind: Optional[str] = None, speed
     async def ws(websocket: WebSocket):
         state = app.state.demo
         await websocket.accept()
-        await websocket.send_json(state.snapshot())
-        state.clients.add(websocket)
-        try:
+        client = state.new_client(websocket)
+
+        async def receive():
             while True:
-                await websocket.receive_text()   # client messages are ignored; keeps the socket open
-        except WebSocketDisconnect:
-            pass
+                await websocket.receive_text()   # client messages are ignored; notices the disconnect
+
+        tasks = [asyncio.create_task(client.send_loop()), asyncio.create_task(receive())]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         finally:
-            state.clients.discard(websocket)
+            state.clients.discard(client)
+            for t in tasks:
+                t.cancel()
+            await asyncio.wait(tasks)       # not gather(): if this handler is cancelled here, the original cancellation passes
+        results = [None if t.cancelled() else t.exception() for t in tasks]
+        slow = next((r for r in results if isinstance(r, SlowClient)), None)
+        if slow:
+            state.clients_dropped += 1
+            log.warning("WebSocket client %s dropped: %s", websocket.client, slow)
+            with contextlib.suppress(Exception):
+                await websocket.close(code=1013, reason="client too slow")   # bounded by the library's close timeout
+            return
+        for r in results:       # a bug must not disappear silently; disconnects are normal
+            if r is not None and not isinstance(r, (WebSocketDisconnect, OSError)):
+                log.warning("WebSocket client %s ended: %r", websocket.client, r)
 
     return app
 
