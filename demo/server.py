@@ -146,6 +146,7 @@ class DemoState:
         self._live_check = live_check
         self.predictor = CnnPredictor(cfg["inference"]["model"], tau=cfg["inference"]["tau"],
                                       threads=cfg["inference"]["threads"])
+        log.info("CNN warm-up inference: %.1f ms", self.predictor.warm_up())   # once, before any source starts
         self.clients: Set[WsClient] = set()
         self.clients_dropped = 0        # closed because a send timed out (server.ws_send_timeout_s)
         self.started = time.time()

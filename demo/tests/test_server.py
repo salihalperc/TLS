@@ -54,6 +54,30 @@ def test_rest_and_websocket():
               f"(ref {final['reference_label']})")
 
 
+def test_warm_up_runs_once_and_is_not_counted():
+    """One log line at server start, none on a mode switch; the warm-up never reaches the flow counters."""
+    import logging
+    lines = []
+    h = logging.Handler()
+    h.emit = lambda r: lines.append(r.getMessage())
+    lg = logging.getLogger("uvicorn.error")
+    level = lg.level
+    lg.addHandler(h)
+    lg.setLevel(logging.INFO)
+    try:
+        app = create_app(kind="fixture", autostart=False)
+        with TestClient(app) as client:
+            st = app.state.demo.pipeline.stats()
+            assert st["latency_batches"] == st["flows_classified"] == st["provisional_predictions"] == 0, st
+            assert client.post("/api/mode", json={"mode": "dataset"}).status_code == 200
+    finally:
+        lg.removeHandler(h)
+        lg.setLevel(level)
+    warm = [x for x in lines if "warm-up" in x]
+    assert len(warm) == 1 and warm[0].endswith(" ms"), lines
+    print(f"    {warm[0]}")
+
+
 def test_live_mode_with_stand_in_capture():
     """LIVE mode wiring: server -> LiveSource child process -> pipeline -> WebSocket. The child replays synthetic
     packets as JSON lines (no network, no BPF); timestamps are shifted to now so the live clock processes them."""

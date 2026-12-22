@@ -60,6 +60,14 @@ class CnnPredictor:
         self.category_of = {lm[str(i)]["service_name"]: lm[str(i)].get("category_name") for i in range(len(lm))}
         self.tau = tau
 
+    def warm_up(self) -> float:
+        """One forward pass on a zero tensor, result discarded, so the first real flow does not pay the one-time
+        set-up cost of torch. Returns the wall time in ms; not part of any latency shown in the UI."""
+        t0 = time.perf_counter()
+        with torch.no_grad():
+            torch.softmax(self.net(torch.zeros(1, 3, features.SEQ_LEN)), dim=1).topk(3, dim=1)
+        return (time.perf_counter() - t0) * 1000.0
+
     def predict(self, records: Sequence[FlowRecord]) -> List[Prediction]:
         if not records:
             return []

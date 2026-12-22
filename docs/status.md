@@ -311,7 +311,7 @@
   leaving LIVE and none after the server stopped.
 - Not done in M4: progressive CNN at 10/20 packets (design section 6.3, optional), /api/flow PPI chart unchanged.
 
-## Demo M5 (Dec 22, branch demo-m5) - DONE, two manual checks open
+## Demo M5 (Dec 22, branch demo-m5) - DONE, one manual check open
 - Latency display: flow table column "Latency (ms)" = `cnn.latency_ms` (wall time of the batch the flow was predicted
   in, demo/inference.py; batch size in the tooltip); KPI "Batch latency (CPU)" = running mean over inference
   batches (provisional included; each batch counted once, whatever its size). New stats key `latency_batches`. Below it the offline batched time per 1,000 flows and its thread count, read from
@@ -320,9 +320,8 @@
   cell with its JSON key (keys checked against the two git-ignored result files).
 - README "Live demo" rewritten: requirements, QUIC, start, modes + fallback order, SNI, latency, privacy, live result
   (aggregates of report section 9; checked against results/demo_ipt_rounding.json `modes.floor`).
-- docs/demo_design.md section 14: 12 of 14 items done with evidence. OPEN, manual (user): time
-  the first prediction in LIVE mode (criterion reworded to match the design: at 30 payload packets, or provisional after
-  quiet_trigger_s of silence); 5-minute script on the presentation laptop and network.
+- docs/demo_design.md section 14: 13 of 14 items done with evidence (LIVE first-prediction time added in
+  demo-warmup, below). OPEN, manual (user): 5-minute script on the presentation laptop and network.
 - Tests (Dec 22): all demo tests 66/66 (11 files, 0 skipped; new test_batch_latency_per_flow_and_running_mean),
   tests/test_artifacts.py 8/8. The table row and KPI text were checked by running demo/web/app.js in node with a DOM
   stub; the page was NOT looked at in a browser, and LIVE capture was not started in M5.
@@ -371,6 +370,16 @@
   DATASET at 1280, 1440, 2560 px with a 70-character SNI (DATASET: a 70-character stand-in label); checks column
   positions, tooltips and counters. Screenshots -> demo/screenshots/ (git-ignored). SKIPs without Chrome.
 - Tests: all demo tests 71/71 (13 files, 0 skipped), tests/test_artifacts.py 8/8. Real LIVE capture not started.
+
+## Demo warm-up and LIVE timing (Dec 22, branch demo-warmup) - DONE
+- Server start: one CNN forward pass on a zero tensor (1, 3, 30) after loading (`CnnPredictor.warm_up`), result discarded,
+  not in the KPIs; time logged once ("CNN warm-up inference: ... ms"). Not repeated on a mode switch.
+- LIVE, site opened -> first prediction, timed by hand by the user (2026-12-22, before the warm-up existed): 4-5 s for the
+  first site after server start, 1-2 s afterwards. Recorded in docs/demo_design.md section 14 (criterion done) and
+  demo/VALIDATION.md section 7. Possible causes of the first case: cold first inference or the 5 s quiet trigger.
+- Check (3 fresh processes each): cold first predict 1.0-26.8 ms, after warm-up 0.6-1.1 ms. So the cold inference does
+  not explain 4-5 s, and the warm-up is not expected to shorten it noticeably. LIVE was not re-timed.
+- Tests: all demo tests 72/72 (13 files, 0 skipped; new test_warm_up_runs_once_and_is_not_counted), test_artifacts 8/8.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).
