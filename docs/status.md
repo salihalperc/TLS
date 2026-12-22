@@ -8,7 +8,7 @@
 - `artifacts/` (label_map, scaler, ppi_config, feature_order) and `models/manifest.json` (metrics + SHA-256 of artifacts/models).
 - Derived (regenerate, don't edit by hand): `results/run_details.json`, `results/tables/*`, figures ← `scripts/regenerate_outputs.py`; manifest ← `scripts/update_manifest.py`.
 - Check everything: `venv/bin/python tests/test_artifacts.py` (8 tests; ~70 s, RF load dominates).
-- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (11 files since M4; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
+- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (12 files since demo-ws-fix; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
 
 ## Verified
 - Target service (APP), 183 classes = 186 datazoo known apps minus 3 removed by <500 rule on full train counts (apple-push, ctu-kosapi, eidentita).
@@ -344,9 +344,18 @@
 
   Bounds already in the code: open flows and detail store both `flows.max_flows` = 2000 (oldest evicted), category log
   300 s, LIVE queue 200,000 packets. Restarting PCAP every 15 s for 2 min: footprint 307-318 MB. LIVE not measured.
-- KNOWN ISSUE (not fixed): a WebSocket client that stays connected but stops reading blocks `DemoState.broadcast`, so
-  the pipeline freezes for every client (tested > 50 s, no recovery; memory flat at 654 MB RSS). Whether
-  closing the client clears it was not tested; the test server had to be killed. Possible fix: a send timeout that drops the client.
+- FIXED (Dec 22, branch demo-ws-fix; was a known issue): a WebSocket client that stayed connected but stopped reading
+  froze the pipeline for every client (tested > 50 s, no recovery). Now demo/ws_clients.py: one bounded queue
+  (`server.ws_queue_max` 100, full -> that client's oldest messages dropped, then a fresh snapshot once it has caught
+  up) and one sender task per client; a send slower than `server.ws_send_timeout_s` 2 s closes only that client.
+  `DemoState.broadcast` never waits for a client. /api/status: `ws_clients`, `ws_clients_dropped`.
+  - Test demo/tests/test_ws_clients.py 3/3: real server at 50x, one client that never reads + one normal client, 32 s.
+  - Real server, DATASET, 61 s, non-reading client attached; normal client: 1x 59 stats, largest gap 1.36 s, 518 flow
+    updates, stalled client dropped after 34-42 s (when the socket buffers were full); 50x 57 stats, largest gap 1.14 s,
+    8,939 updates, dropped within 9 s. Ctrl-C stopped both servers in 1.0 s.
+  - Reconnect: demo/web/app.js in node (DOM stub, real WebSocket), process suspended until dropped, then resumed:
+    close 1006 -> banner -> reconnect after 2 s -> snapshot, stats and new flow updates. Not tried in a real browser.
+  - Tests: all demo tests 69/69 (12 files, 0 skipped), tests/test_artifacts.py 8/8.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

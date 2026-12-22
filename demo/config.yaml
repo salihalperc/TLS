@@ -42,6 +42,8 @@ server:
   stats_every_s: 1.0
   max_rows: 50             # rows sent in the snapshot (UI table length)
   category_window_s: 300
+  ws_queue_max: 100        # messages queued per WebSocket client; full -> its oldest are dropped, later a new snapshot
+  ws_send_timeout_s: 2.0   # one send takes longer -> only that client is closed (the UI reconnects by itself)
 
 capture:                   # M3, demo/capture.py (dumpcap -> demo.capture live -> server)
   iface: en0
