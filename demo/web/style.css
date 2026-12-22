@@ -87,6 +87,15 @@ tr.uncertain td { color: var(--text-muted); font-style: italic; }
 .empty { color: var(--text-muted); padding: 24px 0; }
 
 .table-wrap { overflow-x: auto; }
+/* Flow table: fixed column widths, so no cell content can push a column out of view. The SNI column takes the rest. */
+#flows { table-layout: fixed; min-width: 640px; }
+#flows th { white-space: normal; vertical-align: bottom; }
+.col-time { width: 80px; } .col-server { width: 190px; } .col-packets { width: 76px; } .col-pred { width: 220px; }
+.col-conf { width: 136px; } .col-lat { width: 76px; } .col-match { width: 60px; }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-sni, .ref-class { display: block; }
+.ref-class { font-size: 13px; }
+#flows td.pred { white-space: normal; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { text-align: left; font-size: 13px; color: var(--text-secondary); font-weight: 600;
   border-bottom: 1px solid var(--border); padding: 6px 8px; white-space: nowrap; }
@@ -124,7 +133,17 @@ tr.uncertain .pred-name, tr.provisional .pred-name { font-style: italic; color: 
 .off-table td, .off-table th { font-size: 14px; padding: 5px 6px; white-space: normal; }
 .off-note { color: var(--text-muted); font-size: 13px; margin-top: 6px; }
 
-@media (max-width: 1100px) {
+@media (min-width: 2000px) {
+  .col-server { width: 300px; } .col-pred { width: 340px; }
+}
+@media (max-width: 1500px) {
+  .grid { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+  #flows td { font-size: 14px; }
+  .col-time { width: 74px; } .col-server { width: 146px; } .col-packets { width: 70px; } .col-pred { width: 182px; }
+  .col-conf { width: 100px; } .col-lat { width: 70px; } .col-match { width: 56px; }
+  .conf-track { width: 40px; }
+}
+@media (max-width: 1200px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

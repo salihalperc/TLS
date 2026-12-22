@@ -287,6 +287,24 @@ print(json.dumps({"startup_s": t1 - t0, "status_keys": sorted(st), "snapshot_flo
     print(f"    app start-up to first /api/status (fresh interpreter, imports included): {r['startup_s']:.2f} s")
 
 
+def test_flow_counters_tls_seen_open_and_tracked():
+    """Scenario twice, read half-way: 3 of the 4 connections have a ClientHello; C has none, and packets after a
+    FIN/RST open new table entries without one. So tracked TCP flows can exceed the TLS flows seen."""
+    src = PcapSource(synthetic_pcap())
+    pl = Pipeline(src, _NoPredict(), FlowTable.from_config(CFG), src.stream())
+    msgs = pl.advance(src.last_ts - 0.001)               # last packet pending: the table is not flushed yet
+    st = pl.stats()
+    tls = {m["flow_id"] for m in msgs}
+    in_table = [f.meta.has_client_hello for f in pl.table.flows.values()]
+    assert st["flows_seen"] == len(tls) == 6, st
+    assert st["open_flows"] == len(in_table) and st["open_tls_flows"] == sum(in_table) <= st["flows_seen"]
+    assert st["open_flows"] - st["open_tls_flows"] >= 4, st        # 2 x C and 2 x late data after B's RST
+    assert all(m["server"].endswith(":443") for m in msgs)
+    pl.advance(src.last_ts + 1)
+    st = pl.stats()
+    assert st["flows_seen"] == 6 and st["open_flows"] == st["open_tls_flows"] == 0, st
+
+
 def test_flow_updates_have_no_rf_field():
     src = PcapSource(synthetic_pcap())
     pl = Pipeline(src, _NoPredict(), FlowTable.from_config(CFG), src.stream())

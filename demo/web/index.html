@@ -29,8 +29,10 @@
 <div id="banner" class="banner" hidden>Connection to the demo server lost. Reconnecting every 2 s…</div>
 
 <section class="kpis" aria-label="Live counters">
-  <div class="kpi"><div class="kpi-label">Flows seen</div><div class="kpi-value" id="k-seen">–</div>
-    <div class="kpi-sub" id="k-open">&nbsp;</div></div>
+  <div class="kpi" id="kpi-flows" title="TLS flows seen: TCP connections whose TLS ClientHello was captured, counted since this mode was started; only these are shown and classified.
+Open: TLS flows seen that have not ended yet (no FIN/RST and no timeout).
+TCP flows tracked: every TCP connection now in the flow table. This includes connections without a ClientHello (started before the capture, or late packets after a close), which stay until a timeout. It can therefore be larger than TLS flows seen."><div class="kpi-label">TLS flows seen</div><div class="kpi-value" id="k-seen">–</div>
+    <div class="kpi-sub"><span id="k-open">&nbsp;</span><br><span id="k-tracked">&nbsp;</span></div></div>
   <div class="kpi"><div class="kpi-label">Classified (final)</div><div class="kpi-value" id="k-final">–</div>
     <div class="kpi-sub" id="k-prov">&nbsp;</div></div>
   <div class="kpi"><div class="kpi-label" id="k-acc-label">Running accuracy vs dataset label</div>
@@ -46,6 +48,10 @@
     <h2>Live flows <span class="hint">newest first · click a row for its packet sequence</span></h2>
     <div class="table-wrap">
       <table id="flows">
+        <colgroup>
+          <col class="col-time"><col class="col-server"><col class="col-ref"><col class="col-packets">
+          <col class="col-pred"><col class="col-conf"><col class="col-lat"><col class="col-match">
+        </colgroup>
         <thead><tr>
           <th>Time</th><th>Server</th><th id="ref-head">Dataset label</th><th>Packets</th>
           <th>CNN prediction</th><th>Confidence</th>

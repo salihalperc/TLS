@@ -120,15 +120,22 @@ function renderRow(tr, f) {
   tr.replaceChildren();
   const t = new Date(f.first_seen);
   tr.append(el("td", null, t.toLocaleTimeString("en-GB")));
-  tr.append(el("td", null, f.server));
-  let ref = f.reference_label ?? f.reference_sni ?? "–";
-  if (f.reference_kind === "sni" && f.reference_sni)   // live: show the SNI and the class it maps to (or none)
-    ref = f.reference_label ? `${f.reference_sni} → ${f.reference_label}` : `${f.reference_sni} (no class)`;
-  tr.append(el("td", "ref", ref));
+  const server = el("td", "clip", f.server);           // .clip: one line with an ellipsis, full text in the tooltip
+  server.title = f.server;
+  const ref = el("td", "ref clip");
+  if (f.reference_kind === "sni" && f.reference_sni) {   // live: the SNI, below it the class it maps to (or none)
+    ref.append(el("span", "ref-sni clip", f.reference_sni),
+               el("span", "ref-class clip", f.reference_label ? `→ ${f.reference_label}` : "(no class)"));
+    ref.title = `${f.reference_sni} ${f.reference_label ? `→ ${f.reference_label}` : "(no class)"}`;
+  } else {
+    ref.textContent = f.reference_label ?? f.reference_sni ?? "–";
+    ref.title = ref.textContent;
+  }
+  tr.append(server, ref);
   const nPk = f.n_payload_packets ?? 0, nT = f.n_target ?? 30;
   tr.append(el("td", nPk < nT && f.state !== "ended" ? "collecting" : null, `${Math.min(nPk, nT)} / ${nT}`));
 
-  const pred = el("td");
+  const pred = el("td", "pred");
   const conf = el("td");
   const lat = el("td", "num");
   const c = f.cnn;
@@ -208,7 +215,8 @@ function select(fid) {
 // ---------------------------------------------------------------- KPIs, status, categories
 function showStats(s) {
   $("k-seen").textContent = fmt(s.flows_seen);
-  $("k-open").textContent = `${fmt(s.open_flows)} open`;
+  $("k-open").textContent = `${fmt(s.open_tls_flows)} of them still open`;
+  $("k-tracked").textContent = `TCP flows tracked: ${fmt(s.open_flows)} (${fmt(s.open_flows - s.open_tls_flows)} without ClientHello)`;
   $("k-final").textContent = fmt(s.flows_classified);
   $("k-prov").textContent = `${fmt(s.provisional_predictions)} provisional predictions so far`;
   $("k-acc").textContent = s.comparable ? `${fmt(s.matched)} / ${fmt(s.comparable)} = ${pct(s.running_accuracy, 0)}` : "–";

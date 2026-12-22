@@ -8,7 +8,11 @@ Message types:
   flow_update  per changed flow. state: collecting | provisional | classified | ended.
                cnn.final = False for a provisional prediction (< n_packets payload packets, quiet trigger);
                it becomes final at n_packets payload packets or at flow end (FIN/RST/timeout).
-  stats        counters over FINAL predictions only: running top-1 / top-3 accuracy vs the reference label,
+  stats        flows_seen = TLS flows (ClientHello captured) since the mode started; open_tls_flows = those of them not
+               ended yet; open_flows = every TCP flow in the flow table, also those without a ClientHello (connection
+               older than the capture, or late packets after FIN/RST), which are never shown or classified. So
+               open_flows can exceed flows_seen; open_tls_flows cannot.
+               The other counters are over FINAL predictions only: running top-1 / top-3 accuracy vs the reference label,
                per-category counts over the last category_window_s. mean_latency_ms is the exception: running mean of
                the batch latency over all inference batches (provisional predictions included), each batch counted
                once whatever its size; latency_batches = number of batches.
@@ -24,6 +28,7 @@ from typing import Dict, List, Optional
 
 from demo.flows import Flow, FlowTable, flow_key
 
+DATASET_SERVER = "n/a (dataset)"   # the dataset has no server addresses; the replay's are synthetic (demo/sources.py)
 IDLE = object()   # a source stream yields IDLE when no packet is available yet (live capture); None = exhausted
 
 
@@ -122,7 +127,7 @@ class Pipeline:
             v = {"type": "flow_update", "flow_id": fid,
                  "first_seen": dt.datetime.fromtimestamp(m.first_seen, dt.timezone.utc).isoformat(timespec="milliseconds"),
                  "first_seen_s": m.first_seen,
-                 "server": f"{m.server[0]}:{m.server[1]}",
+                 "server": DATASET_SERVER if self.source.mode == "dataset" else f"{m.server[0]}:{m.server[1]}",
                  "reference_sni": m.reference_sni,
                  "reference_label": self.source.label_for(m),
                  "reference_kind": "dataset_label" if self.source.mode == "dataset" else "sni",
@@ -166,4 +171,5 @@ class Pipeline:
                 "category_counts": dict(cats.most_common()), "category_window_s": self.category_window_s,
                 "mean_latency_ms": (self.latency_sum / self.n_latency) if self.n_latency else None,
                 "latency_batches": self.n_latency,
-                "open_flows": len(self.table.flows)}
+                "open_flows": len(self.table.flows),
+                "open_tls_flows": sum(f.meta.has_client_hello for f in self.table.flows.values())}
