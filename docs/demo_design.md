@@ -164,7 +164,7 @@ One FastAPI process serves the UI, a WebSocket stream and REST endpoints. Captur
 - `state`: `collecting` → `classified` → `ended`. RF fills `rf` on `ended` when enabled.
 - `reference_label` = SNI mapped to a training class via the dataset's service→domain list, or `null`. `match` is `null` when `reference_label` is `null`.
 
-**`stats` message (every 1 s):** flows seen, flows classified, matched / comparable, running accuracy, count per predicted category, `mean_latency_ms` (mean wall time per inference batch, each batch counted once; not divided by the batch size) and `latency_batches` (number of batches).
+**`stats` message (every 1 s):** `flows_seen` (TLS flows, i.e. with a ClientHello, since the mode started), `open_tls_flows` (those not ended yet), `open_flows` (all TCP flows in the flow table, also without a ClientHello; can exceed `flows_seen`), flows classified, matched / comparable, running accuracy, count per predicted category, `mean_latency_ms` (mean wall time per inference batch, each batch counted once; not divided by the batch size) and `latency_batches` (number of batches).
 
 ## 8. Web UI
 
@@ -173,8 +173,8 @@ One page, readable on a projector: large type, light theme, few colours. Plain H
 | Area | Content |
 | --- | --- |
 | Header bar | Title, mode badge (LIVE / PCAP / DATASET), interface, model version, pause button, τ slider, RF on/off |
-| KPI row | Flows seen · classified · running accuracy vs SNI (with n, e.g. "41 / 52 = 79%") · batch latency (CPU): running mean, plus the offline batched time per 1,000 flows from `results/verified_numbers.json` |
-| Live flow table | Newest first, max 50 rows: time, server IP:port, SNI (reference, greyed), packets so far, CNN prediction + category, confidence bar, batch latency (ms), top-3 on hover, RF prediction (when ended), match ✓ / ✗ / –. Collecting rows show "17 / 30 packets" |
+| KPI row | TLS flows seen (of them open; TCP flows tracked, with the number without a ClientHello; definitions in the tooltip) · classified · running accuracy vs SNI (with n, e.g. "41 / 52 = 79%") · batch latency (CPU): running mean, plus the offline batched time per 1,000 flows from `results/verified_numbers.json` |
+| Live flow table | Newest first, max 50 rows: time, server IP:port (DATASET: "n/a (dataset)"), SNI (reference, greyed), packets so far, CNN prediction + category, confidence bar, batch latency (ms), top-3 on hover, RF prediction (when ended), match ✓ / ✗ / –. Collecting rows show "17 / 30 packets". Fixed column widths: long SNI / server text is cut with an ellipsis, full text in the tooltip |
 | Flow detail (on row click) | PPI chart: x = packet index 1–30, bar = payload size, above axis = client → server, below = server → client, line = IPT on second axis; top-3 probabilities as horizontal bars |
 | Category chart | Flows per predicted category in the last 5 minutes |
 | Offline results panel | Test macro-F1 and accuracy of RF, MLP, CNN, test period, number of classes — read from files, not typed into HTML |
@@ -233,7 +233,7 @@ TLS/
     ├── pipeline.py     # clock-driven core (FlowTable + inference), testable without a server
     ├── eval_pcap.py    # replays a pcap under all ipt_rounding modes (M3 task)
     ├── data/           # rehearsal.pcap (git-ignored)
-    ├── tests/          # 12 test files; tests/fixtures/ (own traffic) is git-ignored
+    ├── tests/          # 13 test files; tests/fixtures/ (own traffic) is git-ignored
     ├── run_demo.sh     # permission check + start capture + start server
     ├── VALIDATION.template.md  # tracked: structure and commands, all own-traffic values TBD
     └── VALIDATION.md   # git-ignored (own-traffic results)

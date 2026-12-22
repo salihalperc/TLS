@@ -29,6 +29,9 @@ data/
 models/*.joblib
 results/runs/
 
+# --- UI screenshots written by demo/tests/test_ui_layout.py
+demo/screenshots/
+
 # --- own network traffic: never commit captures or anything derived from them (IPs, visited domains)
 *.pcap
 *.pcapng

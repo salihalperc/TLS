@@ -8,7 +8,7 @@
 - `artifacts/` (label_map, scaler, ppi_config, feature_order) and `models/manifest.json` (metrics + SHA-256 of artifacts/models).
 - Derived (regenerate, don't edit by hand): `results/run_details.json`, `results/tables/*`, figures ← `scripts/regenerate_outputs.py`; manifest ← `scripts/update_manifest.py`.
 - Check everything: `venv/bin/python tests/test_artifacts.py` (8 tests; ~70 s, RF load dominates).
-- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (12 files since demo-ws-fix; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
+- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (13 files since demo-ui-fix; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
 
 ## Verified
 - Target service (APP), 183 classes = 186 datazoo known apps minus 3 removed by <500 rule on full train counts (apple-push, ctu-kosapi, eidentita).
@@ -356,6 +356,21 @@
   - Reconnect: demo/web/app.js in node (DOM stub, real WebSocket), process suspended until dropped, then resumed:
     close 1006 -> banner -> reconnect after 2 s -> snapshot, stats and new flow updates. Not tried in a real browser.
   - Tests: all demo tests 69/69 (12 files, 0 skipped), tests/test_artifacts.py 8/8.
+
+## Demo UI fixes (Dec 22, branch demo-ui-fix) - DONE
+- Trigger: the user's test in a real browser (Chrome, ~2560 px). Long SNIs pushed Packets / prediction / confidence out of view.
+- Flow table: `table-layout: fixed` with a width per column (three size steps: <= 1500, default, >= 2000 px); SNI and server
+  text cut with an ellipsis, full text in the tooltip; the mapped class is on its own line below the SNI. Side panel goes
+  below the table at <= 1200 px (before: 1100).
+- KPI "Flows seen N / M open" compared two populations: `flows_seen` = flows with a ClientHello since the mode started;
+  `open_flows` = every TCP flow in the FlowTable, also those without a ClientHello (older than the capture, or late packets
+  after FIN/RST opening a new entry), kept until the 300 s idle timeout. Counting unchanged, new stats key
+  `open_tls_flows`. UI: "TLS flows seen", "N of them still open", "TCP flows tracked: M (K without ClientHello)" + tooltip.
+- DATASET: `server` = "n/a (dataset)" in table and detail (was the synthetic RFC 5737 address; demo/pipeline.py).
+- New demo/tests/test_ui_layout.py: headless Chrome over DevTools, LIVE (stand-in capture child) / PCAP (synthetic) /
+  DATASET at 1280, 1440, 2560 px with a 70-character SNI (DATASET: a 70-character stand-in label); checks column
+  positions, tooltips and counters. Screenshots -> demo/screenshots/ (git-ignored). SKIPs without Chrome.
+- Tests: all demo tests 71/71 (13 files, 0 skipped), tests/test_artifacts.py 8/8. Real LIVE capture not started.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

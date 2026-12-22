@@ -122,6 +122,7 @@ def test_flow_detail_and_messages_never_carry_model_inputs_beyond_ppi():
     m = msgs[-1]
     assert {"type", "flow_id", "first_seen", "server", "reference_sni", "reference_label", "n_payload_packets",
             "state", "cnn", "match"} <= set(m) and "rf" not in m
+    assert {m["server"] for m in msgs} == {"n/a (dataset)"} == {d["server"]}     # synthetic address never shown
 
 
 if __name__ == "__main__":
