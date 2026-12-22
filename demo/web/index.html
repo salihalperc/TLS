@@ -36,8 +36,9 @@
   <div class="kpi"><div class="kpi-label" id="k-acc-label">Running accuracy vs dataset label</div>
     <div class="kpi-value" id="k-acc">–</div><div class="kpi-sub"><span id="k-top3">&nbsp;</span>
     · <span id="k-tau">τ –</span></div></div>
-  <div class="kpi"><div class="kpi-label">Mean inference latency (per batch)</div>
-    <div class="kpi-value" id="k-lat">–</div><div class="kpi-sub" id="k-lat-off">&nbsp;</div></div>
+  <div class="kpi"><div class="kpi-label" title="Wall time of the inference batch (feature building + CNN forward pass) each flow was predicted in; not divided by the batch size">Batch latency (CPU)</div>
+    <div class="kpi-value" id="k-lat">–</div><div class="kpi-sub"><span id="k-lat-n">running mean</span>
+    <br><span id="k-lat-off">&nbsp;</span></div></div>
 </section>
 
 <main class="grid">
@@ -47,7 +48,8 @@
       <table id="flows">
         <thead><tr>
           <th>Time</th><th>Server</th><th id="ref-head">Dataset label</th><th>Packets</th>
-          <th>CNN prediction</th><th>Confidence</th><th>Match</th>
+          <th>CNN prediction</th><th>Confidence</th>
+          <th class="num" title="Batch latency (CPU): wall time of the inference batch this flow was predicted in">Latency (ms)</th><th>Match</th>
         </tr></thead>
         <tbody></tbody>
       </table>

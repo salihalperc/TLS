@@ -126,18 +126,70 @@ reason; they are never counted as passed.
 
 ## Live demo
 
+The demo assembles TLS flows from live packets, classifies each one with the CNN on the CPU and shows the result in a
+local web page. Design, checklist and status: [`docs/demo_design.md`](docs/demo_design.md).
+
+**Requirements**
+
+- macOS (developed and tested there; on Linux the permission check prints a `setcap` command, but this is not tested).
+- [Wireshark](https://www.wireshark.org/download.html)'s command-line tools: `dumpcap` (capture) and `tshark` (parity
+  test only), on `PATH`. The demo also finds them in `/Applications/Wireshark.app/Contents/MacOS`.
+- Capture permission without root: install Wireshark's **ChmodBPF** helper, which gives the `access_bpf` group access
+  to `/dev/bpf*`; your user must be in that group (log out and back in afterwards). Alternative: `--sudo-capture`,
+  which runs only `dumpcap` as root. The web server refuses to run as root.
+- Python packages: `requirements.txt` plus `requirements-demo.txt` (see Setup).
+
+Only LIVE mode and recording a pcap need `dumpcap` and capture permission.
+
+**Disable QUIC first.** The models only know TLS over TCP. With QUIC on, most Google and YouTube traffic uses UDP 443
+and never reaches the demo.
+
+- Chrome: open `chrome://flags/#enable-quic`, set it to **Disabled**, relaunch.
+- Firefox: open `about:config`, set `network.http.http3.enable` to `false`, restart.
+
+**Start**
+
 ```bash
-venv/bin/python -m demo.server                      # DATASET mode: CESNET test flows, http://127.0.0.1:8000
-./demo/run_demo.sh --iface en0                      # LIVE mode: checks capture permission first
+./demo/run_demo.sh --iface en0 --check-only         # only check tools and capture permission; prints the exact fix
+./demo/run_demo.sh --iface en0                      # LIVE; then open http://127.0.0.1:8000
+venv/bin/python -m demo.server                      # DATASET, no capture needed
+venv/bin/python -m demo.server --mode pcap          # PCAP
 ```
 
-LIVE mode captures `tcp port 443` on your own laptop with Wireshark's `dumpcap`. It keeps packet metadata and the
-TLS ClientHello's SNI (reference label only) in memory and writes nothing to disk. `run_demo.sh` prints the exact
-fix if capture permission is missing (macOS: Wireshark's ChmodBPF helper, or `--sudo-capture`). Disable QUIC in the
-browser first, or most Google traffic bypasses TCP. Design and status: `docs/demo_design.md`.
+**Modes.** The buttons in the header switch between them without a restart; an unavailable mode is greyed out with the
+reason. Fallback order if something fails: LIVE → PCAP → DATASET.
 
-**Privacy.** Recordings of your own traffic (`*.pcap`, `demo/tests/fixtures/`, `demo/data/`) are git-ignored: they
-contain your IP addresses and visited domains. Do not commit them.
+| Mode | Input | Compared with |
+| --- | --- | --- |
+| LIVE | packets on your own interface (`tcp port 443`) | SNI-derived reference label |
+| PCAP | replay of your own recording, `demo/data/rehearsal.pcap` (not in the repository) | SNI-derived reference label |
+| DATASET | stored CESNET-TLS22 test flows | true dataset label |
+
+To record the pcap for PCAP mode:
+`venv/bin/python -m demo.capture record --iface en0 --duration 600 --out demo/data/rehearsal.pcap`.
+
+**What the page shows**
+
+- *SNI (reference)*: the server name from the ClientHello and the training class it maps to. It is only the answer key
+  for the match column and the running accuracy, **never a model input** (`demo/tests/test_leakage.py`).
+- *Batch latency (CPU)*: the measured wall time of the inference batch a flow was predicted in (feature building and
+  forward pass), shown for each flow; the headline value is the running mean over batches, each counted once. It does not include the wait for the flow's packets. The line below
+  it is the offline time for one large batch (`results/verified_numbers.json` → `inference_cpu_1k`); the two are not
+  directly comparable, because live batches hold only a few flows.
+- *τ*: predictions with a top-1 probability below τ are greyed out. This is a display rule, not a calibrated reject
+  option.
+
+**Privacy.** Capture only your own traffic on your own machine. The demo uses packet headers and the TLS ClientHello
+(for the SNI); everything else is cut in memory. LIVE mode writes no traffic to disk; `demo.capture record` writes headers and
+the ClientHello only. Recordings and everything derived from them (`*.pcap`, `demo/data/`, `demo/tests/fixtures/`,
+`demo/VALIDATION.md`, two result files) are git-ignored because they contain your IP addresses and visited domains:
+do not commit them.
+
+**Live result.** In a 10-minute rehearsal on our own traffic, 170 of 319 classified flows had an SNI that maps to a
+training class. The CNN's top-1 was correct for 20 of them (11.8 %) and its top-3 for 50 (29.4 %), far below the
+offline test accuracy. This is a domain-shift finding on one recording, not a report metric; the diagnosis is in
+[report Section 9](docs/project_report.md#9-live-demo). To repeat the validation with your own capture, follow
+[`demo/VALIDATION.template.md`](demo/VALIDATION.template.md).
 
 ## Limitations
 

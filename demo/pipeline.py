@@ -9,7 +9,9 @@ Message types:
                cnn.final = False for a provisional prediction (< n_packets payload packets, quiet trigger);
                it becomes final at n_packets payload packets or at flow end (FIN/RST/timeout).
   stats        counters over FINAL predictions only: running top-1 / top-3 accuracy vs the reference label,
-               per-category counts over the last category_window_s, mean latency.
+               per-category counts over the last category_window_s. mean_latency_ms is the exception: running mean of
+               the batch latency over all inference batches (provisional predictions included), each batch counted
+               once whatever its size; latency_batches = number of batches.
 The reference label (DATASET mode: the dataset's true label) comes from source.label_for(FlowMeta); it never
 passes through the feature builder.
 The RF is not part of the live path (M4 scope decision, docs/demo_design.md section 0): no `rf` field.
@@ -78,6 +80,9 @@ class Pipeline:
 
         items = list(to_predict.values())
         preds = self.predictor.predict([f.record for f, _ in items])
+        if preds:                              # every flow of a batch carries the same batch wall time
+            self.latency_sum += preds[0].latency_ms
+            self.n_latency += 1
         for (f, final), pred in zip(items, preds):
             self._apply_prediction(f, final, pred)
 
@@ -95,8 +100,6 @@ class Pipeline:
         ref = view["reference_label"]
         view["cnn"] = dict(pred.to_dict(), final=final, n_payload_packets=f.record.ppi_len)
         view["match"] = None if ref is None else (pred.top1 == ref)
-        self.latency_sum += pred.latency_ms
-        self.n_latency += 1
         if not final:
             self.n_provisional_preds += 1
             return
@@ -162,4 +165,5 @@ class Pipeline:
                 "top3_matched": self.n_top3, "running_top3_accuracy": top3,
                 "category_counts": dict(cats.most_common()), "category_window_s": self.category_window_s,
                 "mean_latency_ms": (self.latency_sum / self.n_latency) if self.n_latency else None,
+                "latency_batches": self.n_latency,
                 "open_flows": len(self.table.flows)}

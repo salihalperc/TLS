@@ -78,6 +78,41 @@ def test_provisional_predictions_for_quiet_short_flows():
     assert strict <= got <= strict | border
 
 
+def test_batch_latency_per_flow_and_running_mean():
+    """cnn.latency_ms / batch_size of a message = the batch the flow was predicted in; mean_latency_ms = mean over
+    batches, each counted once whatever its size (known batch times from a stand-in predictor)."""
+    real = _c.get("pred") or CnnPredictor()
+
+    class Timed:
+        batches = []
+
+        def predict(self, records):
+            out = real.predict(records)
+            if out:
+                self.batches.append(len(out))
+                for p in out:
+                    p.latency_ms = 10.0 * len(self.batches)
+            return out
+
+    s = DatasetSource(kind="fixture", limit=20)
+    pl = Pipeline(s, Timed(), FlowTable.from_config(CFG), s.stream(start=1_762_500_000.0, interval_s=0.01))
+    assert pl.stats()["mean_latency_ms"] is None and pl.stats()["latency_batches"] == 0
+    now = 1_762_500_000.0 - 1.0
+    while not pl.exhausted:
+        now += 1.0
+        for m in pl.advance(now):
+            if m["cnn"]:
+                k = round(m["cnn"]["latency_ms"] / 10.0)
+                assert m["cnn"]["batch_size"] == Timed.batches[k - 1]
+    n = Timed.batches
+    per_batch = np.mean([10.0 * (i + 1) for i in range(len(n))])
+    per_flow = np.average([10.0 * (i + 1) for i in range(len(n))], weights=n)
+    st = pl.stats()
+    assert abs(per_batch - per_flow) > 1e-6, "batch sizes do not tell the two means apart"
+    assert st["latency_batches"] == len(n) and sum(n) == st["flows_classified"] + st["provisional_predictions"]
+    assert abs(st["mean_latency_ms"] - per_batch) < 1e-9
+
+
 def test_flow_detail_and_messages_never_carry_model_inputs_beyond_ppi():
     s, pl, msgs = _c.get("run") or replay()
     fid = next(iter(pl.flows))

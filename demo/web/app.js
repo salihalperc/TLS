@@ -130,6 +130,7 @@ function renderRow(tr, f) {
 
   const pred = el("td");
   const conf = el("td");
+  const lat = el("td", "num");
   const c = f.cnn;
   tr.className = "";
   if (!c) {
@@ -146,8 +147,10 @@ function renderRow(tr, f) {
     fill.style.width = `${(100 * c.top3[0][1]).toFixed(1)}%`;
     track.append(fill); wrap.append(track, el("span", null, pct(c.top3[0][1], 0)));
     conf.append(wrap);
+    lat.textContent = c.latency_ms.toFixed(1);
+    lat.title = `batch latency (CPU): ${c.latency_ms.toFixed(1)} ms for a batch of ${fmt(c.batch_size)} flow(s)`;
   }
-  tr.append(pred, conf);
+  tr.append(pred, conf, lat);
   const m = el("td");
   if (f.match === true) { m.className = "match-yes"; m.textContent = "✓"; m.title = "match"; m.setAttribute("aria-label", "match"); }
   else if (f.match === false) {
@@ -212,6 +215,7 @@ function showStats(s) {
   $("k-top3").textContent = s.comparable ? `top-3: ${fmt(s.top3_matched)} / ${fmt(s.comparable)} = ${pct(s.running_top3_accuracy, 0)}` : " ";
   $("k-tau").textContent = `τ = ${tau.toFixed(2)}`;
   $("k-lat").textContent = s.mean_latency_ms == null ? "–" : `${s.mean_latency_ms.toFixed(1)} ms`;
+  $("k-lat-n").textContent = `running mean over ${fmt(s.latency_batches)} batches`;
   const entries = Object.entries(s.category_counts || {});
   const top = entries.slice(0, 8);
   const other = entries.slice(8).reduce((a, [, v]) => a + v, 0);
@@ -328,7 +332,10 @@ async function loadOffline() {
     `± = sample std over seeds. Live model: ${m.demo_model.tag} (test macro-F1 ${m.demo_model.test_macro_f1.toFixed(4)}). ` +
     `The RF and MLPs are not used live.`));
   $("off-src").textContent = `from ${m.source}`;
-  $("k-lat-off").textContent = `offline CPU: ${m.offline_cpu_ms_per_1k_flows.toFixed(1)} ms / 1,000 flows`;
+  const op = m.offline_cpu_protocol;
+  $("k-lat-off").textContent = `offline, batched: ${m.offline_cpu_ms_per_1k_flows.toFixed(1)} ms per ` +
+    `${fmt(op.flows_per_call)} flows (${op.threads} threads)`;
+  $("k-lat-off").title = `${m.source} → inference_cpu_1k.cnn.median_ms: median of ${op.timed_calls} calls`;
 }
 
 // ---------------------------------------------------------------- websocket

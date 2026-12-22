@@ -4,7 +4,7 @@ Nov 5, 2026 (status updated Dec 11, 2026, chronological rebuild) · Salih Alper 
 
 ## 0. Status and adjustments (read first)
 
-- **Status:** M0–M4 are implemented and their automated tests pass (`demo/tests/`). The M3 manual live tests are closed (Dec 18: own-traffic parity 3/3, rehearsal pcap, `ipt_rounding` floor kept; docs/status.md "M3 live validation"). M4 done with reduced scope (Dec 18, section 15). Open: M5.
+- **Status:** M0–M4 are implemented and their automated tests pass (`demo/tests/`). The M3 manual live tests are closed (Dec 18: own-traffic parity 3/3, rehearsal pcap, `ipt_rounding` floor kept; docs/status.md "M3 live validation"). M4 done with reduced scope (Dec 18, section 15). M5 done (Dec 22, section 15). Open: two manual items of the acceptance checklist (section 14).
 - **Chronological rebuild (Dec 11):** `artifacts/` (label_map, train-fitted scaler, feature_order, ppi_config, sni_domains) and `models/` (`cnn.pt` = `cnn_seed1.pt`, `mlp.pt`, `rf.joblib`, `manifest.json` with hashes) come from the chronological split (train W-2021-40 Mon–Sat, validation Sun 2021-10-10, test W-2021-41) and are tested in `tests/test_artifacts.py`.
 - **Offline parity:** on all 200,000 stored test flows, tensors rebuilt from raw datazoo PPI arrays match the stored ones exactly (`results/preprocessing_parity.json` → `ppi_parity.max_abs_diff_per_channel` = 0.0). Reloaded on the CPU, `models/cnn.pt` reproduces the saved test predictions with agreement 0.999995 (`model_parity.cnn_pred_agreement`). The one differing flow is an exact tie between two classes; the model was trained on MPS (Apple GPU). Fixture: `results/fixtures/parity_500.npz` (500 seeded-random test flows). Transform: `artifacts/ppi_config.json` (log1p(ms), ±1 direction, size/1500, first 30 payload packets, zero padding, no clipping).
 - **Not yet proven on own traffic:** live packets → PPI arrays against tshark. The test exists (section 5) and SKIPs until the own-traffic pcap is recorded.
@@ -164,7 +164,7 @@ One FastAPI process serves the UI, a WebSocket stream and REST endpoints. Captur
 - `state`: `collecting` → `classified` → `ended`. RF fills `rf` on `ended` when enabled.
 - `reference_label` = SNI mapped to a training class via the dataset's service→domain list, or `null`. `match` is `null` when `reference_label` is `null`.
 
-**`stats` message (every 1 s):** flows seen, flows classified, matched / comparable, running accuracy, count per predicted category, mean latency.
+**`stats` message (every 1 s):** flows seen, flows classified, matched / comparable, running accuracy, count per predicted category, `mean_latency_ms` (mean wall time per inference batch, each batch counted once; not divided by the batch size) and `latency_batches` (number of batches).
 
 ## 8. Web UI
 
@@ -173,8 +173,8 @@ One page, readable on a projector: large type, light theme, few colours. Plain H
 | Area | Content |
 | --- | --- |
 | Header bar | Title, mode badge (LIVE / PCAP / DATASET), interface, model version, pause button, τ slider, RF on/off |
-| KPI row | Flows seen · classified · running accuracy vs SNI (with n, e.g. "41 / 52 = 79%") · mean latency |
-| Live flow table | Newest first, max 50 rows: time, server IP:port, SNI (reference, greyed), packets so far, CNN prediction + category, confidence bar, top-3 on hover, RF prediction (when ended), match ✓ / ✗ / –. Collecting rows show "17 / 30 packets" |
+| KPI row | Flows seen · classified · running accuracy vs SNI (with n, e.g. "41 / 52 = 79%") · batch latency (CPU): running mean, plus the offline batched time per 1,000 flows from `results/verified_numbers.json` |
+| Live flow table | Newest first, max 50 rows: time, server IP:port, SNI (reference, greyed), packets so far, CNN prediction + category, confidence bar, batch latency (ms), top-3 on hover, RF prediction (when ended), match ✓ / ✗ / –. Collecting rows show "17 / 30 packets" |
 | Flow detail (on row click) | PPI chart: x = packet index 1–30, bar = payload size, above axis = client → server, below = server → client, line = IPT on second axis; top-3 probabilities as horizontal bars |
 | Category chart | Flows per predicted category in the last 5 minutes |
 | Offline results panel | Test macro-F1 and accuracy of RF, MLP, CNN, test period, number of classes — read from files, not typed into HTML |
@@ -234,6 +234,7 @@ TLS/
     ├── data/           # rehearsal.pcap (git-ignored)
     ├── tests/          # 10 test files; tests/fixtures/ (own traffic) is git-ignored
     ├── run_demo.sh     # permission check + start capture + start server
+    ├── VALIDATION.template.md  # tracked: structure and commands, all own-traffic values TBD
     └── VALIDATION.md   # git-ignored (own-traffic results)
 ```
 
@@ -256,20 +257,22 @@ Keep a second tab with PCAP mode ready.
 
 ## 14. Acceptance checklist
 
-- [ ] UI shows service names, not codes.
-- [ ] Offline parity test passes (fixture).
-- [ ] Live pcap-vs-tshark parity test passes.
-- [ ] Leakage test passes: changing SNI, IP or port does not change the model input.
-- [ ] Flow tests pass: client side, zero-payload skipping, timeouts, bidirectional merge.
-- [ ] LIVE mode shows a prediction within 2 s of opening a site, with QUIC disabled.
-- [ ] PCAP and DATASET modes work and switch without a restart.
-- [ ] RF can be switched off; app starts fast with RF off.
-- [ ] Mean inference latency per flow is measured and shown.
-- [ ] Offline results panel reads its numbers from files.
-- [ ] Live accuracy from rehearsal is in `VALIDATION.md`.
-- [ ] No payload written to disk; web server not root.
-- [ ] `run_demo.sh` checks capture permission and prints the fix.
-- [ ] Full 5-minute script runs once on the presentation laptop.
+Checked Dec 22 (M5). `[x]` done, `[ ]` open. Test names are in `demo/tests/`; the test run is in docs/status.md "Demo M5".
+
+- [x] UI shows service names, not codes. — `test_inference.py::test_output_format_and_uncertain_rule`, `test_server.py::test_rest_and_websocket`; names from `artifacts/label_map.json`.
+- [x] Offline parity test passes (fixture). — `test_dataset_parity.py` (`test_records_cnn_input_equals_stored_tensor`, `test_packet_path_reproduces_stored_tensor_all_ipt_modes`).
+- [x] Live pcap-vs-tshark parity test passes. — `test_pcap_parity.py::test_own_traffic_fixture_matches_tshark`; report §9 "Offline parity". Needs the git-ignored own-traffic fixture; SKIPs in a fresh clone.
+- [x] Leakage test passes: changing SNI, IP or port does not change the model input. — `test_leakage.py` (`test_changing_sni_ip_port_does_not_change_model_input`, `test_capture_path_sni_ip_port_do_not_reach_model_input`).
+- [x] Flow tests pass: client side, zero-payload skipping, timeouts, bidirectional merge. — `test_flows.py` (`test_client_side_*`, `test_bidirectional_merge_and_zero_payload_skipping`, `test_idle_timeout`, `test_active_timeout`).
+- [ ] LIVE mode, QUIC disabled: CNN prediction at 30 payload packets, or a provisional one after `quiet_trigger_s` of silence; measured in the rehearsal. — **Open (manual):** not timed yet. (Reworded Dec 22 to match the design; before: "a prediction within 2 s of opening a site", which a short flow that stays open cannot meet with `quiet_trigger_s` = 5 s.)
+- [x] PCAP and DATASET modes work and switch without a restart. — `test_modes.py` (`test_mode_switching_live_pcap_dataset_pcap`, `test_pcap_source_matches_direct_packets_at_every_speed`); commit 3fd8dac.
+- [x] RF can be switched off; app starts fast with RF off. — Superseded by the M4 scope decision (section 0): the RF is never loaded. `test_modes.py::test_rf_not_in_live_path_and_not_loaded` (also prints the start-up time).
+- [x] Mean inference latency per flow is measured and shown. — Shown as batch latency: each flow's value is the wall time of its whole batch, not a per-flow share. `test_pipeline.py::test_batch_latency_per_flow_and_running_mean`, `test_server.py::test_rest_and_websocket`; M5.
+- [x] Offline results panel reads its numbers from files. — `test_server.py::test_rest_and_websocket` (macro-F1, class count and offline latency compared with `results/verified_numbers.json`).
+- [x] Live accuracy from rehearsal is in `VALIDATION.md`. — `demo/VALIDATION.md` section 4 (git-ignored); aggregates in report §9; commit 05ffd5a. Structure: `demo/VALIDATION.template.md`.
+- [x] No payload written to disk; web server not root. — `test_capture.py::test_trimmed_file_has_no_payload_and_parses_identically`, `test_pcap_parity.py::test_fixture_holds_headers_and_client_hello_only` (recordings keep headers and, for the SNI, the ClientHello; LIVE writes no traffic). Root: `demo/server.py` `main()`, `demo/capture.py` `main()` and `demo/run_demo.sh` refuse to run as root (by code reading, no automated test).
+- [x] `run_demo.sh` checks capture permission and prints the fix. — `test_capture.py::test_permission_diagnosis_prints_exact_fix` (the text printed by `demo.capture check`, which `run_demo.sh` calls first and exits 2 on failure).
+- [ ] Full 5-minute script runs once on the presentation laptop. — **Open (manual):** rehearsal on the presentation laptop and network, on battery, QUIC disabled (section 10 step 6).
 
 ## 15. Milestones
 
@@ -285,7 +288,9 @@ Keep a second tab with PCAP mode ready.
 - **M4** PcapSource, mode switching, uncertain threshold, ~~lazy RF second opinion~~, reconnect banner — **done, reduced scope (Dec 18, branch demo-m4).**
   - **Done:** `PcapSource` (demo/sources.py) replays a pcap through the live parsing path (pcapio → capture Extractor → Packet → FlowTable) at 1×, 2× or max speed (`pcap.file`, `pcap.speed`, `pcap.max_packets_per_tick` in demo/config.yaml; missing file → mode shown unavailable). `POST /api/mode` switches live / pcap / dataset without restart: the old source is stopped (LIVE: SIGTERM to `demo.capture live`, which now stops dumpcap in a SIGTERM handler; child reaped, reader threads joined), a new flow table and pipeline start (KPIs reset), every UI gets a new snapshot. Header: three mode buttons (active highlighted, unavailable greyed out with the reason), PCAP speed selector, τ slider (0.0–0.9, `POST /api/config {"tau": x}`); rows with top-1 < τ grey/italic with "?" and top-3 on hover; τ shown in the KPI row; footer: τ is a display rule, not a calibrated reject option. Tests: demo/tests/test_modes.py.
   - **Dropped:** the RF second opinion (section 0: flow-end only, ~1.2 GB, offline macro-F1 clearly below the CNN). The reconnect banner already existed since M2.
-- **M5** Latency display, `VALIDATION.md` template, README section for the demo.
+- **M5** Latency display, `VALIDATION.md` template, README section for the demo — **done (Dec 22, branch demo-m5).**
+  - **Done:** batch latency (ms) per flow in the table and as a running mean in the KPI row, "Batch latency (CPU)", with the offline batched time per 1,000 flows next to it (`results/verified_numbers.json` → `inference_cpu_1k`); `demo/VALIDATION.template.md`; README "Live demo"; acceptance checklist with evidence (section 14).
+  - **Open (manual):** the two unchecked items in section 14.
 
 Stop after each milestone, show the files and test output, and wait for review.
 
