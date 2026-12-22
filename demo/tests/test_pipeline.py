@@ -86,7 +86,7 @@ def test_flow_detail_and_messages_never_carry_model_inputs_beyond_ppi():
     assert pl.flow_detail("nope") is None
     m = msgs[-1]
     assert {"type", "flow_id", "first_seen", "server", "reference_sni", "reference_label", "n_payload_packets",
-            "state", "cnn", "rf", "match"} <= set(m)
+            "state", "cnn", "match"} <= set(m) and "rf" not in m
 
 
 if __name__ == "__main__":

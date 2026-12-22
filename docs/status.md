@@ -8,7 +8,7 @@
 - `artifacts/` (label_map, scaler, ppi_config, feature_order) and `models/manifest.json` (metrics + SHA-256 of artifacts/models).
 - Derived (regenerate, don't edit by hand): `results/run_details.json`, `results/tables/*`, figures ← `scripts/regenerate_outputs.py`; manifest ← `scripts/update_manifest.py`.
 - Check everything: `venv/bin/python tests/test_artifacts.py` (8 tests; ~70 s, RF load dominates).
-- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (10 files; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
+- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (11 files since M4; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
 
 ## Verified
 - Target service (APP), 183 classes = 186 datazoo known apps minus 3 removed by <500 rule on full train counts (apple-push, ctu-kosapi, eidentita).
@@ -39,7 +39,7 @@
 - IPT quantisation rule (floor / round / difference of ms-truncated timestamps) cannot be determined from integer data; demo uses `ipt_rounding: floor` provisionally (demo/config.yaml). Sources: ipfixprobe PSTATS stores `struct timeval` (us) per packet and exports raw timestamps (src/plugins/process/pstats/src/pstats.hpp, commit 1a80553); datazoo reads PPI already as ms IPT; the conversion step is not published. Decided on own traffic in M3 (task in demo_design.md §15). Closed (Dec 18): floor kept, see "M3 live validation" below.
 - Demo BYTES/PACKETS = IP length / count over all packets per direction: definition unverified (RF input only).
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
-- Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review. (Update Dec 18: these three M3 items are closed, see "M3 live validation" below.)
+- Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review. (Update Dec 18: these three M3 items are closed, see "M3 live validation" below.) M4 done with reduced scope (Dec 18, branch demo-m4, see "Demo M4" below); M5 next.
 
 ## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 9 DONE (Dec 11)
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
@@ -278,6 +278,38 @@
 - Report: new §5.6 Category-level view; one sentence in §9. Checks: table cells vs JSON keys all match,
   tests/test_artifacts.py 8/8. The banned-phrase list is not stored in the repo; a scan for overclaiming words found
   no hits in the new text.
+
+## Demo M4 (Dec 18, branch demo-m4) - DONE, reduced scope
+- Scope decision (user): the RF second opinion is DROPPED from the live table. Reasons: the RF needs whole-flow
+  statistics, so it predicts only after the flow ends (FIN/RST or up to 300 s idle / 319 s active timeout); its model
+  file is ~1.2 GB (results/rf_train_eval.json -> saved_model.size_mb = 1,188.9 MB); its offline test macro-F1 is
+  clearly below the CNN's (verified_numbers.json -> metrics.rf.test_macro_f1 0.6909 vs metrics.cnn.test_macro_f1
+  0.8565 +- 0.0050). RF stays in the offline results panel (with RF, MLP, MLP ablation labelled, CNN). Recorded in
+  docs/demo_design.md section 0 / 15 and report section 9 (one sentence; no other report change).
+  Note: the M3 code never loaded the RF either (`rf_enabled` was a constant False, `rf` always null); M4 removes the
+  dead fields (`rf` in flow_update, `rf_enabled` in status, RF column in the UI).
+- PcapSource (demo/sources.py): pcapio -> capture Extractor -> Packet -> FlowTable (the LiveSource path without the
+  JSON pipe), recorded timestamps, speed 1x / 2x / max (demo/config.yaml pcap.file / speed / max_packets_per_tick);
+  missing file -> mode unavailable with the reason, not an error.
+- Mode switching: POST /api/mode {"mode": live|pcap|dataset, "speed": optional}; 409 + reason if unavailable (the
+  running mode stays), 400 for an unknown mode. Old source stopped, new FlowTable + Pipeline (KPIs reset), snapshot
+  to every UI. GET /api/status?refresh=true re-checks availability (live = dumpcap -L permission probe).
+- demo/capture.py `live`: SIGTERM handler -> KeyboardInterrupt -> finally stops dumpcap (before M4 a SIGTERM killed
+  the capture child without stopping dumpcap). LiveSource.stop() reaps the child and joins its reader threads.
+- tau: POST /api/config {"tau": x} (0.0-0.9, inference.tau_max; 400 otherwise); header slider; rows with top-1 < tau
+  grey/italic with "?" (recomputed in the UI, so a new tau applies to shown rows), top-3 on hover; tau in the KPI
+  row; footer "tau is a display rule, not a calibrated reject option".
+- UI: three mode buttons (active highlighted; unavailable greyed out via aria-disabled with the reason in a tooltip
+  and a visible line), PCAP speed selector. server --mode accepts pcap (--pcap, --pcap-speed).
+- Tests: new demo/tests/test_modes.py 7/7 (synthetic pcap with documentation addresses: same final flows and CNN
+  inputs as direct feeding at 1x / 2x / max, ticks 25 / 13 / 42; live -> pcap -> dataset -> pcap with a FAKE dumpcap:
+  capture child reaped, fake dumpcap PID gone, no capture threads; unavailable pcap / live -> 409; tau endpoint;
+  no rf keys, sklearn.ensemble not imported at start-up). All demo tests 65/65 (11 files), tests/test_artifacts.py 8/8.
+- Manual smoke test (Dec 18, port 8765): start-up to first /api/status 3.10 s (DATASET stored_test, imports
+  included; 3.64 s in the test's fresh interpreter). dataset -> pcap (rehearsal.pcap, 1x) -> live (en0) -> dataset
+  via curl: all HTTP 200, KPIs reset each time; dumpcap + `demo.capture live` present only in LIVE, none after
+  leaving LIVE and none after the server stopped.
+- Not done in M4: progressive CNN at 10/20 packets (design section 6.3, optional), /api/flow PPI chart unchanged.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

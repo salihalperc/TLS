@@ -12,6 +12,7 @@ Message types:
                per-category counts over the last category_window_s, mean latency.
 The reference label (DATASET mode: the dataset's true label) comes from source.label_for(FlowMeta); it never
 passes through the feature builder.
+The RF is not part of the live path (M4 scope decision, docs/demo_design.md section 0): no `rf` field.
 """
 from __future__ import annotations
 
@@ -122,7 +123,7 @@ class Pipeline:
                  "reference_sni": m.reference_sni,
                  "reference_label": self.source.label_for(m),
                  "reference_kind": "dataset_label" if self.source.mode == "dataset" else "sni",
-                 "cnn": None, "rf": None, "match": None}
+                 "cnn": None, "match": None}
             self.views[fid] = v
             self.flows[fid] = f
             while len(self.views) > self.max_views:

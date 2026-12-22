@@ -1,11 +1,16 @@
 """
 demo/sources.py
-Input sources for the demo pipeline. Implemented: DatasetSource (M1/M2), LiveSource (M3). PcapSource follows in M4.
+Input sources for the demo pipeline: DatasetSource (M1/M2), LiveSource (M3), PcapSource (M4).
 
 LiveSource runs `python -m demo.capture live` as a child process (normal user; only dumpcap is privileged, see
 demo/capture.py) and reads its JSON lines (metadata-only Packets) on a thread. stream() never blocks: it yields
 pipeline.IDLE when no packet is waiting, and ends when the capture process exits (error kept in .error).
 Reference label = demo/sni_map.py lookup of FlowMeta.reference_sni (never a model input).
+
+PcapSource replays a recorded pcap through the same parsing path as LiveSource (demo.pcapio.read_frames -> capture
+Extractor -> Packet; LiveSource gets the same Packets as JSON lines from `demo.capture live`, an exact round trip,
+demo/tests/test_capture.py). Packets keep their recorded timestamps; the server's replay clock sets the speed
+(1x, 2x, ... or "max"), so the speed changes only when packets are processed, never which flows or inputs result.
 
 DatasetSource streams CESNET-TLS22 test flows (W-2021-41) as packets, so DATASET mode runs through the same
 FlowTable -> features -> inference path as live traffic. Two kinds:
@@ -14,7 +19,7 @@ FlowTable -> features -> inference path as live traffic. Two kinds:
 - "stored_test": all 200,000 stored test flows (results/processed/test_data.npz), PPI recovered by inverting the
                  tensor: ipt = rint(expm1(x)), direction as stored, size = rint(x * 1500). Exact, because every stored
                  ipt equals float32(log1p(integer)) (results/demo_ppi_facts.json); checked again in
-                 demo/tests/test_sources.py. Streamed in a seeded random order. No flow statistics (RF is M4).
+                 demo/tests/test_sources.py. Streamed in a seeded random order. No flow statistics (the RF is not used live).
 True labels: results/processed/test_data.npz y, named with artifacts/label_map.json.
 
 Synthetic packets per flow: TCP handshake, the PPI payload packets (first client payload packet flagged as the
@@ -201,6 +206,7 @@ class LiveSource:
         self.received = 0
         self._stderr_tail = collections.deque(maxlen=20)
         self._done = threading.Event()
+        self.threads: List[threading.Thread] = []
 
     def start(self) -> "LiveSource":
         from demo.capture import packet_from_json
@@ -226,8 +232,10 @@ class LiveSource:
                 self._stderr_tail.append(line)
                 print(line, file=sys.stderr, flush=True)    # capture status / permission fixes reach the terminal
 
-        threading.Thread(target=read_out, daemon=True, name="capture-out").start()
-        threading.Thread(target=read_err, daemon=True, name="capture-err").start()
+        self.threads = [threading.Thread(target=read_out, daemon=True, name="capture-out"),
+                        threading.Thread(target=read_err, daemon=True, name="capture-err")]
+        for t in self.threads:
+            t.start()
         return self
 
     def stream(self) -> Iterator:
@@ -240,13 +248,67 @@ class LiveSource:
                     return
                 yield IDLE
 
-    def stop(self) -> None:
+    def stop(self, timeout: float = 5.0) -> None:
+        """SIGTERM to the capture child (it stops its dumpcap in a finally block, demo/capture.py cmd_live), reap it
+        (no zombie), then join the reader threads (they end at EOF on the child's pipes)."""
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             try:
-                self.proc.wait(timeout=5)
+                self.proc.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
+                self.proc.wait()
+        for t in self.threads:
+            t.join(timeout=timeout)
+
+    def label_for(self, meta: FlowMeta) -> Optional[str]:
+        return self.sni_map.label(meta.reference_sni)
+
+
+class PcapSource:
+    mode = "pcap"
+
+    def __init__(self, path: str):
+        from demo.capture import Extractor, load_capture_config, packets_from_pcap
+        from demo.sni_map import SniMap
+        self.path = path
+        cap = load_capture_config()
+        self.extractor = Extractor(cap["max_client_hello_bytes"], cap["max_client_hello_segments"])
+        self.packets: List[Packet] = packets_from_pcap(path, self.extractor)
+        if not self.packets:
+            raise ValueError(f"no TCP packets in {path}")
+        self.sni_map = SniMap()
+        self.pos = 0                 # packets handed to the pipeline so far
+        self.error: Optional[str] = None
+
+    @staticmethod
+    def availability(path: Optional[str]) -> Tuple[bool, Optional[str]]:
+        if not path:
+            return False, "no pcap file configured (demo/config.yaml pcap.file)"
+        if not os.path.isfile(path):
+            return False, f"pcap missing: {os.path.relpath(path, ROOT)} (record one with demo.capture record)"
+        return True, None
+
+    @property
+    def first_ts(self) -> float:
+        return self.packets[0].ts
+
+    @property
+    def last_ts(self) -> float:
+        return self.packets[-1].ts
+
+    @property
+    def received(self) -> int:
+        return self.pos
+
+    def horizon(self, n: int) -> float:
+        """Timestamp of the packet n positions ahead of the replay cursor ("max" speed: process n packets a tick)."""
+        return self.packets[min(self.pos + n, len(self.packets)) - 1].ts
+
+    def stream(self) -> Iterator[Packet]:
+        for p in self.packets:
+            self.pos += 1
+            yield p
 
     def label_for(self, meta: FlowMeta) -> Optional[str]:
         return self.sni_map.label(meta.reference_sni)

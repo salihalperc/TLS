@@ -11,9 +11,21 @@
 <header class="bar">
   <h1>TLS service classification</h1>
   <span id="mode" class="badge">DATASET</span>
-  <span class="meta" id="status-line">connecting…</span>
+  <div class="modes" role="group" aria-label="Input mode">
+    <button type="button" class="mode-btn" data-mode="live" aria-pressed="false">Live</button>
+    <button type="button" class="mode-btn" data-mode="pcap" aria-pressed="false">PCAP</button>
+    <select id="pcap-speed" aria-label="PCAP replay speed" title="PCAP replay speed">
+      <option value="1">1×</option><option value="2">2×</option><option value="max">max</option>
+    </select>
+    <button type="button" class="mode-btn" data-mode="dataset" aria-pressed="false">Dataset</button>
+  </div>
+  <label class="tau" for="tau">τ <input id="tau" type="range" min="0" max="0.9" step="0.05" value="0.5">
+    <output id="tau-val" for="tau">0.50</output></label>
   <button id="pause" type="button" aria-pressed="false">Pause</button>
+  <span class="meta" id="status-line">connecting…</span>
 </header>
+<div id="mode-why" class="mode-why" hidden></div>
+<div id="mode-msg" class="mode-msg" hidden></div>
 <div id="banner" class="banner" hidden>Connection to the demo server lost. Reconnecting every 2 s…</div>
 
 <section class="kpis" aria-label="Live counters">
@@ -22,7 +34,8 @@
   <div class="kpi"><div class="kpi-label">Classified (final)</div><div class="kpi-value" id="k-final">–</div>
     <div class="kpi-sub" id="k-prov">&nbsp;</div></div>
   <div class="kpi"><div class="kpi-label" id="k-acc-label">Running accuracy vs dataset label</div>
-    <div class="kpi-value" id="k-acc">–</div><div class="kpi-sub" id="k-top3">&nbsp;</div></div>
+    <div class="kpi-value" id="k-acc">–</div><div class="kpi-sub"><span id="k-top3">&nbsp;</span>
+    · <span id="k-tau">τ –</span></div></div>
   <div class="kpi"><div class="kpi-label">Mean inference latency (per batch)</div>
     <div class="kpi-value" id="k-lat">–</div><div class="kpi-sub" id="k-lat-off">&nbsp;</div></div>
 </section>
@@ -34,7 +47,7 @@
       <table id="flows">
         <thead><tr>
           <th>Time</th><th>Server</th><th id="ref-head">Dataset label</th><th>Packets</th>
-          <th>CNN prediction</th><th>Confidence</th><th>RF</th><th>Match</th>
+          <th>CNN prediction</th><th>Confidence</th><th>Match</th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -69,6 +82,9 @@
     </section>
   </aside>
 </main>
+<footer class="foot">τ (tau) is a display rule, not a calibrated reject option: predictions with a top-1 probability
+  below τ are shown grey with “?” (top-3 on hover). Live and PCAP accuracy is measured against the SNI-derived
+  reference label.</footer>
 <script src="/static/app.js"></script>
 </body>
 </html>

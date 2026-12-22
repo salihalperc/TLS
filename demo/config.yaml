@@ -1,4 +1,4 @@
-# Demo configuration (docs/demo_design.md). Only the keys used so far (M1-M3) are listed.
+# Demo configuration (docs/demo_design.md). Only the keys used so far (M1-M4) are listed.
 flows:
   n_packets: 30            # payload packets per flow for the CNN; must equal artifacts/ppi_config.json seq_len
   idle_timeout_s: 300      # = ceil(results/demo_ppi_facts.json -> max_ipt_ms_all_splits = 299,906 ms, train) s:
@@ -24,9 +24,15 @@ dataset:
     speed: 1.0             # replay time per wall-clock second
     ack_in_gaps: true
 
+pcap:                      # PCAP mode (M4): replay of a recorded pcap through the live parsing path
+  file: demo/data/rehearsal.pcap   # git-ignored own traffic; missing -> mode shown as unavailable
+  speed: 1.0               # replay speed factor (1.0 = real time, 2.0, ...) or "max"
+  max_packets_per_tick: 5000   # "max" speed: packets processed per server tick
+
 inference:
   model: models/cnn.pt
-  tau: 0.5                 # top-1 probability below tau -> "uncertain" (display rule only)
+  tau: 0.5                 # top-1 probability below tau -> "uncertain" (display rule only); UI slider 0.0-0.9
+  tau_max: 0.9
   threads: null            # torch CPU threads; null = torch default
 
 server:

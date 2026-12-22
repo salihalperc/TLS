@@ -5,7 +5,7 @@ CNN inference for the demo (docs/demo_design.md section 6): load once, CPU, eval
 predict(records) -> one Prediction per FlowRecord: top-3 services with softmax probabilities, category of the top-1
 service (artifacts/label_map.json lookup, not a second model), uncertain = top-1 probability < tau (a display rule,
 not a calibrated reject option), and the measured wall-clock time of the batch (feature building + forward pass).
-RF second opinion (lazy) is M4.
+The RF is not used live (M4 scope decision, docs/demo_design.md section 0).
 """
 from __future__ import annotations
 

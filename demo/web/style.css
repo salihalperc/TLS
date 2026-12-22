@@ -55,6 +55,21 @@ button { font: inherit; padding: 6px 16px; border-radius: 6px; border: 1px solid
   background: var(--surface-0); color: var(--text-primary); cursor: pointer; }
 button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); }
 .banner { background: var(--critical); color: #fff; padding: 8px 16px; font-weight: 600; }
+.modes { display: flex; gap: 6px; align-items: center; }
+.mode-btn[aria-pressed="true"] { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 700; }
+.mode-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; text-decoration: line-through; }
+.mode-why { color: var(--text-muted); font-size: 13px; padding: 4px 16px; background: var(--surface-1);
+  border-bottom: 1px solid var(--border); }
+.off-table td.ablation { font-style: italic; color: var(--text-secondary); }
+select { font: inherit; font-size: 14px; padding: 5px 6px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-0); color: var(--text-primary); }
+.tau { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.tau input { width: 120px; }
+.tau output { font-variant-numeric: tabular-nums; min-width: 2.6em; }
+.mode-msg { background: var(--surface-1); border-bottom: 1px solid var(--border); color: var(--critical-text);
+  padding: 6px 16px; font-size: 14px; }
+.foot { color: var(--text-muted); font-size: 13px; padding: 0 16px 16px; }
+tr.uncertain td { color: var(--text-muted); font-style: italic; }
 
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px 16px; }
 .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; min-width: 0; }
