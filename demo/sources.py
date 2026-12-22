@@ -19,7 +19,7 @@ FlowTable -> features -> inference path as live traffic. Two kinds:
 - "stored_test": all 200,000 stored test flows (results/processed/test_data.npz), PPI recovered by inverting the
                  tensor: ipt = rint(expm1(x)), direction as stored, size = rint(x * 1500). Exact, because every stored
                  ipt equals float32(log1p(integer)) (results/demo_ppi_facts.json); checked again in
-                 demo/tests/test_sources.py. Streamed in a seeded random order. No flow statistics (RF is M4).
+                 demo/tests/test_sources.py. Streamed in a seeded random order. No flow statistics (the RF is not used live).
 True labels: results/processed/test_data.npz y, named with artifacts/label_map.json.
 
 Synthetic packets per flow: TCP handshake, the PPI payload packets (first client payload packet flagged as the
