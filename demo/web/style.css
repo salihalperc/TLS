@@ -98,6 +98,7 @@ tbody tr.fresh { animation: fadein .6s ease-out; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { tbody tr.fresh { animation: none; } }
 .ref { color: var(--text-muted); }
+th.num, td.num { text-align: right; }
 .pred-name { font-weight: 600; }
 .pred-cat { color: var(--text-secondary); font-size: 13px; display: block; }
 .tag { display: inline-block; font-size: 12px; font-weight: 600; border: 1px solid var(--border);

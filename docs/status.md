@@ -39,7 +39,7 @@
 - IPT quantisation rule (floor / round / difference of ms-truncated timestamps) cannot be determined from integer data; demo uses `ipt_rounding: floor` provisionally (demo/config.yaml). Sources: ipfixprobe PSTATS stores `struct timeval` (us) per packet and exports raw timestamps (src/plugins/process/pstats/src/pstats.hpp, commit 1a80553); datazoo reads PPI already as ms IPT; the conversion step is not published. Decided on own traffic in M3 (task in demo_design.md §15). Closed (Dec 18): floor kept, see "M3 live validation" below.
 - Demo BYTES/PACKETS = IP length / count over all packets per direction: definition unverified (RF input only).
 - zotero has 0 test flows; CNN seed 3 wall-clock anomaly (28,806 s); RF overfits (train 0.9995 vs val 0.7223).
-- Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review. (Update Dec 18: these three M3 items are closed, see "M3 live validation" below.) M4 done with reduced scope (Dec 18, branch demo-m4, see "Demo M4" below); M5 next.
+- Demo: docs/demo_design.md exists. M0 done; M1 done (demo/flows.py, features.py, sources.py DatasetSource, config.yaml, 3 test files, 23 tests pass). Quiet trigger added (5 s, provisional predictions). M2 done (inference.py, pipeline.py, server.py, web UI in DATASET mode; 7 test files, 36 tests pass). Run: `venv/bin/python -m demo.server` → http://127.0.0.1:8000. Live running accuracy in the UI is a demo counter, not a report number. M3 done (Nov 11): demo/capture.py (dumpcap → metadata JSON lines), pcapio.py, tls_sni.py, sni_map.py (+ artifacts/sni_domains.json ← scripts/build_sni_map.py), LiveSource, `--mode live`, demo/run_demo.sh (permission check + exact fix; `--sudo-capture`), eval_pcap.py; 10 test files, 55 pass, 2 skipped (own-traffic fixture `demo/tests/fixtures/live_parity.pcap` not recorded yet). Live parity vs tshark proven on a synthetic pcap only; own-traffic parity, rehearsal pcap and the ipt_rounding choice are open. M4 next, after review. (Update Dec 18: these three M3 items are closed, see "M3 live validation" below.) M4 done with reduced scope (Dec 18, branch demo-m4, see "Demo M4" below). M5 done (Dec 22, branch demo-m5, see "Demo M5" below).
 
 ## Chronological validation rebuild (Nov 11, branch chrono-val) - STEP 9 DONE (Dec 11)
 - Professor feedback: validation must be chronological. config.yaml `data`: train = W-2021-40 Mon-Sat (20211004-09),
@@ -310,6 +310,24 @@
   via curl: all HTTP 200, KPIs reset each time; dumpcap + `demo.capture live` present only in LIVE, none after
   leaving LIVE and none after the server stopped.
 - Not done in M4: progressive CNN at 10/20 packets (design section 6.3, optional), /api/flow PPI chart unchanged.
+
+## Demo M5 (Dec 22, branch demo-m5) - DONE, two manual checks open
+- Latency display: flow table column "Latency (ms)" = `cnn.latency_ms` (wall time of the batch the flow was predicted
+  in, demo/inference.py; batch size in the tooltip); KPI "Batch latency (CPU)" = running mean over all predictions
+  (provisional included; one term per predicted flow, so a batch of k flows counts k times). New stats key
+  `latency_predictions`. Below it the offline batched time per 1,000 flows and its thread count, read from
+  results/verified_numbers.json `inference_cpu_1k` via /api/metrics. The two are not directly comparable (batch size).
+- demo/VALIDATION.template.md (tracked): structure and commands of demo/VALIDATION.md, own-traffic values TBD, each
+  cell with its JSON key (keys checked against the two git-ignored result files).
+- README "Live demo" rewritten: requirements, QUIC, start, modes + fallback order, SNI, latency, privacy, live result
+  (aggregates of report section 9; checked against results/demo_ipt_rounding.json `modes.floor`).
+- docs/demo_design.md section 14: 12 of 14 items done with evidence. OPEN, manual (user): prediction within 2 s of
+  opening a site in LIVE mode (never timed); 5-minute script on the presentation laptop and network. Note for the 2 s
+  item: a flow with < 30 payload packets that stays open gets its first prediction only after quiet_trigger_s = 5 s.
+- Tests (Dec 22): all demo tests 66/66 (11 files, 0 skipped; new test_batch_latency_per_flow_and_running_mean),
+  tests/test_artifacts.py 8/8. The table row and KPI text were checked by running demo/web/app.js in node with a DOM
+  stub; the page was NOT looked at in a browser, and LIVE capture was not started in M5.
+- No training; report and results/ unchanged.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

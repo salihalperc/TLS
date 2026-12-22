@@ -24,6 +24,11 @@ def test_rest_and_websocket():
         cnn = next(x for x in m["models"] if x["shown_live"])
         assert cnn["test_macro_f1"]["mean"] == v["metrics"]["cnn"]["test_macro_f1"]["mean"]
         assert m["num_classes"] == v["splits"]["num_classes"] and m["test_period"] == "W-2021-41"
+        # latency display: labels in the page, offline value and protocol from the file
+        assert m["offline_cpu_ms_per_1k_flows"] == v["inference_cpu_1k"]["cnn"]["median_ms"]
+        assert m["offline_cpu_protocol"] == v["inference_cpu_1k"]["protocol"]
+        page = client.get("/").text
+        assert "Batch latency (CPU)" in page and "Latency (ms)" in page
 
         with client.websocket_connect("/ws") as ws:
             snap = ws.receive_json()
@@ -38,6 +43,7 @@ def test_rest_and_websocket():
                 if final and seen["stats"] >= 1:
                     break
             assert final is not None and seen["stats"] >= 1, seen
+            assert final["cnn"]["latency_ms"] > 0 and final["cnn"]["batch_size"] >= 1
         d = client.get(f"/api/flow/{final['flow_id']}").json()
         assert d["flow_id"] == final["flow_id"] and len(d["ppi"]["sizes"]) == d["n_payload_packets"]
         assert client.get("/api/flow/does-not-exist").status_code == 404

@@ -9,7 +9,9 @@ Message types:
                cnn.final = False for a provisional prediction (< n_packets payload packets, quiet trigger);
                it becomes final at n_packets payload packets or at flow end (FIN/RST/timeout).
   stats        counters over FINAL predictions only: running top-1 / top-3 accuracy vs the reference label,
-               per-category counts over the last category_window_s, mean latency.
+               per-category counts over the last category_window_s. mean_latency_ms is the exception: running mean of
+               the batch latency over ALL predictions (provisional ones too), one term per predicted flow, so a
+               batch of k flows counts k times; latency_predictions = number of terms.
 The reference label (DATASET mode: the dataset's true label) comes from source.label_for(FlowMeta); it never
 passes through the feature builder.
 The RF is not part of the live path (M4 scope decision, docs/demo_design.md section 0): no `rf` field.
@@ -162,4 +164,5 @@ class Pipeline:
                 "top3_matched": self.n_top3, "running_top3_accuracy": top3,
                 "category_counts": dict(cats.most_common()), "category_window_s": self.category_window_s,
                 "mean_latency_ms": (self.latency_sum / self.n_latency) if self.n_latency else None,
+                "latency_predictions": self.n_latency,
                 "open_flows": len(self.table.flows)}
