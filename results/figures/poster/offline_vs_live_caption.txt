@@ -1,0 +1,19 @@
+The demo CNN (seed 1) reaches 89.4% top-1 and 96.2% top-3 accuracy on the 2021 test set (dataset labels, n=200,000) but only 11.8% (95% CI 7.7%–17.5%) and 29.4% (23.1%–36.7%) on 170 flows of one recording of own traffic in 2026 with an SNI reference label (error bars: 95% Wilson intervals; the offline intervals are negligible, at most ±0.13 pp, and not drawn).
+
+Sources (value <- file : key):
+- 200000 <- results/verified_numbers.json : cnn_demo_model_test_topk.n
+- 170 <- results/demo_live_diagnosis.json : accuracy.all_comparable.n
+- 2026-12-18T11:04:09 <- results/demo_live_diagnosis.json : created
+- 0.89393 <- results/verified_numbers.json : cnn_demo_model_test_topk.top1_accuracy
+- 0.1176 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top1_acc
+- 20 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top1
+- 0.0775-0.1747 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top1, accuracy.all_comparable.n (computed: 95% Wilson interval)
+- 178786 <- results/verified_numbers.json : cnn_demo_model_test_topk.top1_correct
+- 0.8926-0.8953 <- results/verified_numbers.json : cnn_demo_model_test_topk.top1_correct, cnn_demo_model_test_topk.n (computed: 95% Wilson interval, not drawn)
+- 0.96164 <- results/verified_numbers.json : cnn_demo_model_test_topk.top3_accuracy
+- 0.2941 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top3_acc
+- 50 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top3
+- 0.2308-0.3666 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top3, accuracy.all_comparable.n (computed: 95% Wilson interval)
+- 192328 <- results/verified_numbers.json : cnn_demo_model_test_topk.top3_correct
+- 0.9608-0.9625 <- results/verified_numbers.json : cnn_demo_model_test_topk.top3_correct, cnn_demo_model_test_topk.n (computed: 95% Wilson interval, not drawn)
+- ['20211011', '20211012', '20211013', '20211014', '20211015', '20211016', '20211017'] <- results/processed/meta.json : test_dates

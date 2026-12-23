@@ -346,6 +346,26 @@ def main(with_datazoo: bool, reuse_latency: bool = False):
         "n_train_support_below_500": int((pc["train_support"] < 500).sum()),
     }
 
+    # ---------------- 8b. offline top-1 / top-3 accuracy of the demo model (CPU inference on the stored test tensors) ----
+    ck = torch.load("models/cnn.pt", map_location="cpu")
+    net = PacketCNN1D(ck["config"]["in_channels"], ck["config"]["num_classes"])
+    net.load_state_dict(ck["state_dict"])
+    net.eval()
+    with np.load(f"{P}/test_data.npz") as z:
+        Xp = torch.tensor(z["X_ppi"], dtype=torch.float32)
+    t0 = time.perf_counter()
+    with torch.no_grad():
+        top3 = torch.cat([net(Xp[i:i + 8192]).topk(3, dim=1).indices for i in range(0, len(Xp), 8192)]).numpy()
+    hit = top3 == ys["test"][:, None]
+    out["cnn_demo_model_test_topk"] = {
+        "source": f"models/cnn.pt (tag {ck['config']['tag']}) on {P}/test_data.npz X_ppi, CPU inference",
+        "n": int(len(top3)), "top1_correct": int(hit[:, 0].sum()), "top3_correct": int(hit.any(axis=1).sum()),
+        "top1_accuracy": float(hit[:, 0].mean()), "top3_accuracy": float(hit.any(axis=1).mean()),
+        "top1_agreement_with_saved_seed1_preds": float((top3[:, 0] == yp).mean()),
+        "inference_time_s": time.perf_counter() - t0,
+    }
+    del Xp
+
     os.makedirs("results/tables", exist_ok=True)
     if os.path.exists("results/tables/table3_per_class_f1.csv"):   # written by scripts/regenerate_outputs.py
         t3 = pd.read_csv("results/tables/table3_per_class_f1.csv")

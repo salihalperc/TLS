@@ -1,0 +1,26 @@
+Test-week macro-F1 of the service-trained models on 183 services (dark bars) and with the same predictions mapped to 21 categories (light bars); error bars are the sample standard deviation over n seeds (RF is a single run).
+
+Sources (value <- file : key):
+- 0.690854955951366 <- results/verified_numbers.json : metrics_category_level.models.rf.service_test_macro_f1
+- 0.7533292893652558 <- results/verified_numbers.json : metrics_category_level.models.rf.category_test_macro_f1
+- 1 <- results/verified_numbers.json : metrics_category_level.models.rf.n_runs
+- 0.4470461884250655 <- results/verified_numbers.json : metrics_category_level.models.mlp.service_test_macro_f1.mean
+- 0.0035205978308634703 <- results/verified_numbers.json : metrics_category_level.models.mlp.service_test_macro_f1.std_ddof1
+- 5 <- results/verified_numbers.json : metrics_category_level.models.mlp.service_test_macro_f1.n_seeds
+- 0.5135742109536097 <- results/verified_numbers.json : metrics_category_level.models.mlp.category_test_macro_f1.mean
+- 0.004942774822965363 <- results/verified_numbers.json : metrics_category_level.models.mlp.category_test_macro_f1.std_ddof1
+- 5 <- results/verified_numbers.json : metrics_category_level.models.mlp.category_test_macro_f1.n_seeds
+- 0.5382855585913487 <- results/verified_numbers.json : metrics_category_level.models.mlp_cnnsettings.service_test_macro_f1.mean
+- 0.0047948572970964425 <- results/verified_numbers.json : metrics_category_level.models.mlp_cnnsettings.service_test_macro_f1.std_ddof1
+- 5 <- results/verified_numbers.json : metrics_category_level.models.mlp_cnnsettings.service_test_macro_f1.n_seeds
+- 0.6126099924280979 <- results/verified_numbers.json : metrics_category_level.models.mlp_cnnsettings.category_test_macro_f1.mean
+- 0.0036800462194901407 <- results/verified_numbers.json : metrics_category_level.models.mlp_cnnsettings.category_test_macro_f1.std_ddof1
+- 5 <- results/verified_numbers.json : metrics_category_level.models.mlp_cnnsettings.category_test_macro_f1.n_seeds
+- 0.8564736431044923 <- results/verified_numbers.json : metrics_category_level.models.cnn.service_test_macro_f1.mean
+- 0.004984292273260084 <- results/verified_numbers.json : metrics_category_level.models.cnn.service_test_macro_f1.std_ddof1
+- 3 <- results/verified_numbers.json : metrics_category_level.models.cnn.service_test_macro_f1.n_seeds
+- 0.8794053044181886 <- results/verified_numbers.json : metrics_category_level.models.cnn.category_test_macro_f1.mean
+- 0.004236091875955317 <- results/verified_numbers.json : metrics_category_level.models.cnn.category_test_macro_f1.std_ddof1
+- 3 <- results/verified_numbers.json : metrics_category_level.models.cnn.category_test_macro_f1.n_seeds
+- 183 <- results/verified_numbers.json : splits.num_classes
+- 21 <- results/verified_numbers.json : metrics_category_level.n_categories_in_test

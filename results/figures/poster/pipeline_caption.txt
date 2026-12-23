@@ -1,0 +1,6 @@
+In the live demo, captured packets are assembled into flows whose 3 × 30 packet sequence (PPI) the CNN classifies into top-3 services in the web UI, with the SNI as reference label only and never as a model input; offline, on CESNET-TLS22, the CNN (PPI) is compared with the MLP and RF (11 flow statistics).
+
+Sources (value <- file : key):
+- ['ipt', 'direction', 'size'] <- artifacts/ppi_config.json : channel_order (count = PPI rows)
+- 30 <- artifacts/ppi_config.json : seq_len
+- 11 <- artifacts/feature_order.json : (length of the list)
