@@ -826,6 +826,16 @@
     "n_recall_below_0.70_with_train_support_below_500": 5,
     "n_train_support_below_500": 48
   },
+  "cnn_demo_model_test_topk": {
+    "source": "models/cnn.pt (tag cnn_seed1) on results/processed/test_data.npz X_ppi, CPU inference",
+    "n": 200000,
+    "top1_correct": 178786,
+    "top3_correct": 192328,
+    "top1_accuracy": 0.89393,
+    "top3_accuracy": 0.96164,
+    "top1_agreement_with_saved_seed1_preds": 0.999995,
+    "inference_time_s": 38.01695858300002
+  },
   "top5_confused_cnn_seed1": [
     {
       "true_service": "office-365",

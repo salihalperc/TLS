@@ -1,0 +1,23 @@
+Drop in macro-F1 from validation to the test week with the archived random validation split and with chronological validation: smaller for RF, larger for the MLP and smaller for the CNN (two separate runs with different training subsets, so not a controlled comparison; error bars: sample standard deviation of the per-seed drop).
+
+Sources (value <- file : key):
+- 3.1524416266057953 <- results/archive_random_val/verified_numbers.json : metrics.rf.val_to_test_drop_pp
+- 1 <- results/archive_random_val/verified_numbers.json : metrics.rf.n_runs
+- 2.228890717127241 <- results/verified_numbers.json : metrics.rf.val_to_test_drop_pp
+- 1 <- results/verified_numbers.json : metrics.rf.n_runs
+- 1.7893269644012666 <- results/archive_random_val/verified_numbers.json : metrics.mlp.val_to_test_drop_pp
+- [0.45839391958667225, 0.4624452844500652, 0.45858324566252506, 0.45637618790584533, 0.45977753251183867] <- results/archive_random_val/verified_numbers.json : metrics.mlp.val_macro_f1.per_seed
+- [0.43957996160837204, 0.4438010960695635, 0.44131419601281546, 0.43946985505812886, 0.44194471314800327] <- results/archive_random_val/verified_numbers.json : metrics.mlp.test_macro_f1.per_seed
+- 0.0834 <- results/archive_random_val/verified_numbers.json : metrics.mlp.{val,test}_macro_f1.per_seed (computed: sample std of the per-seed val - test difference, pp)
+- 2.5523233554803237 <- results/verified_numbers.json : metrics.mlp.val_to_test_drop_pp
+- [0.47233827117001115, 0.4724848292402788, 0.4744265478717965, 0.47549573772769005, 0.46810172388956717] <- results/verified_numbers.json : metrics.mlp.val_macro_f1.per_seed
+- [0.4446164080705748, 0.4484513846661583, 0.44984474524548174, 0.4501775734730044, 0.44214083067010834] <- results/verified_numbers.json : metrics.mlp.test_macro_f1.per_seed
+- 0.1429 <- results/verified_numbers.json : metrics.mlp.{val,test}_macro_f1.per_seed (computed: sample std of the per-seed val - test difference, pp)
+- 2.7833856037477345 <- results/archive_random_val/verified_numbers.json : metrics.cnn.val_to_test_drop_pp
+- [0.8762830555304286, 0.8779900710612694, 0.8748456656248015] <- results/archive_random_val/verified_numbers.json : metrics.cnn.val_macro_f1.per_seed
+- [0.8485584661130651, 0.8512896386231857, 0.8457691193678166] <- results/archive_random_val/verified_numbers.json : metrics.cnn.test_macro_f1.per_seed
+- 0.1192 <- results/archive_random_val/verified_numbers.json : metrics.cnn.{val,test}_macro_f1.per_seed (computed: sample std of the per-seed val - test difference, pp)
+- 1.6090971462476622 <- results/verified_numbers.json : metrics.cnn.val_to_test_drop_pp
+- [0.8739251584779247, 0.8746605748147409, 0.8691081104082412] <- results/verified_numbers.json : metrics.cnn.val_macro_f1.per_seed
+- [0.8598914330656303, 0.8587750103723851, 0.8507544858754614] <- results/verified_numbers.json : metrics.cnn.test_macro_f1.per_seed
+- 0.2167 <- results/verified_numbers.json : metrics.cnn.{val,test}_macro_f1.per_seed (computed: sample std of the per-seed val - test difference, pp)

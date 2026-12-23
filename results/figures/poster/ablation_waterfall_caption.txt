@@ -1,0 +1,14 @@
+Of the test macro-F1 gap between the final MLP and the CNN, 9.1 pp come from the CNN's training settings and 31.8 pp from input and architecture together (one-path decomposition, indicative; error bars: sample standard deviation over n seeds).
+
+Sources (value <- file : key):
+- 0.4470461884250655 <- results/verified_numbers.json : metrics.mlp.test_macro_f1.mean
+- 0.0035205978308634703 <- results/verified_numbers.json : metrics.mlp.test_macro_f1.std_ddof1
+- 5 <- results/verified_numbers.json : metrics.mlp.test_macro_f1.n_seeds
+- 0.5382855585913487 <- results/verified_numbers.json : metrics.mlp_cnnsettings.test_macro_f1.mean
+- 0.0047948572970964425 <- results/verified_numbers.json : metrics.mlp_cnnsettings.test_macro_f1.std_ddof1
+- 5 <- results/verified_numbers.json : metrics.mlp_cnnsettings.test_macro_f1.n_seeds
+- 0.8564736431044923 <- results/verified_numbers.json : metrics.cnn.test_macro_f1.mean
+- 0.004984292273260084 <- results/verified_numbers.json : metrics.cnn.test_macro_f1.std_ddof1
+- 3 <- results/verified_numbers.json : metrics.cnn.test_macro_f1.n_seeds
+- 9.123937016628325 <- results/verified_numbers.json : metrics.decomposition_test_macro_f1.mlp_cnnsettings_minus_mlp_final_pp
+- 31.81880845131435 <- results/verified_numbers.json : metrics.decomposition_test_macro_f1.cnn_minus_mlp_cnnsettings_pp

@@ -1,0 +1,11 @@
+The demo CNN (seed 1) reaches 89.4% top-1 and 96.2% top-3 accuracy on the 2021 test set but only 11.8% and 29.4% on 170 labelled flows of one recording of own traffic in 2026.
+
+Sources (value <- file : key):
+- 200000 <- results/verified_numbers.json : cnn_demo_model_test_topk.n
+- 170 <- results/demo_live_diagnosis.json : accuracy.all_comparable.n
+- 2026-12-18T11:04:09 <- results/demo_live_diagnosis.json : created
+- 0.89393 <- results/verified_numbers.json : cnn_demo_model_test_topk.top1_accuracy
+- 0.1176 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top1_acc
+- 0.96164 <- results/verified_numbers.json : cnn_demo_model_test_topk.top3_accuracy
+- 0.2941 <- results/demo_live_diagnosis.json : accuracy.all_comparable.top3_acc
+- ['20211011', '20211012', '20211013', '20211014', '20211015', '20211016', '20211017'] <- results/processed/meta.json : test_dates

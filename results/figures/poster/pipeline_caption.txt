@@ -1,0 +1,6 @@
+Captured packets are assembled into flows whose 3 × 30 packet sequence the CNN classifies live into top-3 services in the web UI, the MLP and RF on 11 flow statistics are compared offline only, and the SNI is a reference label, never a model input.
+
+Sources (value <- file : key):
+- ['ipt', 'direction', 'size'] <- artifacts/ppi_config.json : channel_order (count = PPI rows)
+- 30 <- artifacts/ppi_config.json : seq_len
+- 11 <- artifacts/feature_order.json : (length of the list)
