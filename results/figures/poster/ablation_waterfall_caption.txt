@@ -1,4 +1,4 @@
-Of the test macro-F1 gap between the final MLP and the CNN, 9.1 pp come from the CNN's training settings and 31.8 pp from input and architecture together (one-path decomposition, indicative; error bars: sample standard deviation over n seeds).
+Of the test macro-F1 gap between the final MLP and the CNN, 9.1 pp come from the CNN's training settings and 31.8 pp from input and architecture together (one-path decomposition, indicative; values: mean ± sample standard deviation over n seeds).
 
 Sources (value <- file : key):
 - 0.4470461884250655 <- results/verified_numbers.json : metrics.mlp.test_macro_f1.mean

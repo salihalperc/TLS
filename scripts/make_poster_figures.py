@@ -1,8 +1,8 @@
 """
 scripts/make_poster_figures.py
 Poster figures -> results/figures/poster/<name>.{svg,pdf,png} + <name>_caption.txt (one-sentence caption, then
-the source file and key of every number shown). No training, no inference, no typed result numbers: every value
-goes through Sources.get(), which records where it came from.
+the source file and key of every number shown). No training, no typed result numbers: every value goes through
+Sources, which records where it came from. The only inference is models/cnn.pt on the one flow of ppi_example (CPU).
 
 Inputs: results/verified_numbers.json (scripts/verify_report_numbers.py), results/cnn_per_day_test.json,
         results/archive_random_val/verified_numbers.json (archived random-validation run),
@@ -148,15 +148,16 @@ def ablation_waterfall():
     for y, (item, start) in enumerate(rows):
         if start is None:
             v, sd, n = tot[item]
-            ax.barh(y, v, 0.66, color=COLOR[item], xerr=sd, error_kw=ERR)
-            end, text = v + sd, f"{v:.2f}"
+            ax.barh(y, v, 0.66, color=COLOR[item])
+            ax.annotate(f"{v:.3f} ± {sd:.3f}", (v, y), xytext=(-8, 0), textcoords="offset points", ha="right",
+                        va="center", fontsize=LABEL, color=INK if item == "mlp" else "white")
             labels.append(f"{NAME[item]} (n={n})")
         else:
             x0 = tot[start][0]
             ax.barh(y, item / 100, 0.66, left=x0, color=NEUTRAL)
-            end, text = x0 + item / 100, f"+{item:.1f} pp"
+            ax.annotate(f"+{item:.1f} pp", (x0 + item / 100, y), xytext=(6, 0), textcoords="offset points",
+                        va="center", fontsize=LABEL)
             labels.append("+ training settings" if start == "mlp" else "+ input and\narchitecture")
-        ax.annotate(text, (end, y), xytext=(6, 0), textcoords="offset points", va="center", fontsize=LABEL)
     for y, m in [(0, "mlp"), (1, "mlp_cnnsettings"), (2, "mlp_cnnsettings"), (3, "cnn")]:   # connectors
         ax.plot([tot[m][0]] * 2, [y + 0.33, y + 0.67], color=MUTED, lw=1.2)
     ax.set_yticks(range(len(rows)), labels)
@@ -172,7 +173,7 @@ def ablation_waterfall():
     save(fig, "ablation_waterfall",
          f"Of the test macro-F1 gap between the final MLP and the CNN, {step1:.1f} pp come from the CNN's training "
          f"settings and {step2:.1f} pp from input and architecture together (one-path decomposition, indicative; "
-         "error bars: sample standard deviation over n seeds).", s)
+         "values: mean ± sample standard deviation over n seeds).", s)
 
 
 # ---------------------------------------------------------------- 3
@@ -234,7 +235,10 @@ def per_day():
             value_on_top(ax, i, data[i][0], f"{data[i][0]:.2f}", data[i][1])
     ax.set_xticks(x, wk)
     ax.set_xlim(-0.4, len(days) - 0.6)
-    ax.set_ylim(0.80, 0.94)
+    y0 = 0.80
+    ax.set_ylim(y0, 0.94)
+    ax.text(0.015, 0.03, f"y-axis starts at {y0:.2f}", transform=ax.transAxes, ha="left", va="bottom", fontsize=12,
+            style="italic", color=MUTED)
     ax.set_yticks([0.80, 0.84, 0.88, 0.92])
     ax.set_xlabel("Test week day")
     ax.set_ylabel(f"CNN score (n={n})")
@@ -242,23 +246,36 @@ def per_day():
     fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncols=2, handletextpad=0.5)
     save(fig, "per_day",
          f"CNN accuracy and macro-F1 over the {common} classes present on every day, per day of the test week "
-         f"(mean ± sample standard deviation, n={n} seeds; the y-axis does not start at zero).", s)
+         f"(mean ± sample standard deviation, n={n} seeds; the y-axis starts at {y0:.2f}).", s)
 
 
 # ---------------------------------------------------------------- 5
+def wilson(k, n, z=1.959963984540054):
+    """95 % Wilson score interval of k successes in n trials (z = 97.5 % normal quantile)."""
+    p, d = k / n, 1 + z * z / n
+    mid, half = (p + z * z / (2 * n)) / d, z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return mid - half, mid + half
+
+
 def offline_vs_live():
     s, w = Sources(), 0.38
     k, lk = "cnn_demo_model_test_topk", "accuracy.all_comparable"
     n_off, n_live = s.get(VN, f"{k}.n"), s.get(LIVE, f"{lk}.n")
     year = s.get(LIVE, "created")[:4]
     fig, ax = plt.subplots(figsize=SIZE)
-    val = {}
+    val, ci, off_half = {}, {}, []
     for i, t in enumerate(("top1", "top3")):
         val[t] = off, live = s.get(VN, f"{k}.{t}_accuracy"), s.get(LIVE, f"{lk}.{t}_acc")
         ax.bar(i - w / 2, off * 100, w - 0.03, color=COLOR["cnn"])
-        ax.bar(i + w / 2, live * 100, w - 0.03, color=light(COLOR["cnn"]), hatch="//", edgecolor="white", linewidth=0)
+        ci[t] = lo, hi = wilson(s.get(LIVE, f"{lk}.{t}"), n_live)
+        s.add(f"{lo:.4f}-{hi:.4f}", LIVE, f"{lk}.{t}, {lk}.n", "computed: 95% Wilson interval")
+        olo, ohi = wilson(s.get(VN, f"{k}.{t}_correct"), n_off)
+        s.add(f"{olo:.4f}-{ohi:.4f}", VN, f"{k}.{t}_correct, {k}.n", "computed: 95% Wilson interval, not drawn")
+        off_half.append((ohi - olo) / 2)
+        ax.bar(i + w / 2, live * 100, w - 0.03, color=light(COLOR["cnn"]), hatch="//", edgecolor="white", linewidth=0,
+               yerr=[[(live - lo) * 100], [(hi - live) * 100]], error_kw=ERR)
         value_on_top(ax, i - w / 2, off * 100, f"{off:.1%}")
-        value_on_top(ax, i + w / 2, live * 100, f"{live:.1%}")
+        value_on_top(ax, i + w / 2, hi * 100, f"{live:.1%}")
     ax.set_xticks([0, 1], ["Top-1", "Top-3"])
     ax.set_xlim(-0.55, 1.55)
     ax.set_ylim(0, 108)
@@ -267,23 +284,40 @@ def offline_vs_live():
     ax.yaxis.grid(True)
     ax.tick_params(axis="x", length=0)
     test_year = s.get(META, "test_dates")[0][:4]
-    live_label = f"own traffic, {year}, n={n_live}"
-    fig.legend(handles=[Patch(color=COLOR["cnn"], label=f"offline test set, {test_year}, n={n_off:,}"),
+    live_label = f"own traffic, {year}, SNI reference label, n={n_live}"
+    fig.legend(handles=[Patch(color=COLOR["cnn"], label=f"offline test set, {test_year}, dataset label, n={n_off:,}"),
                         Patch(facecolor=light(COLOR["cnn"]), edgecolor="white", linewidth=0, hatch="//",
                               label=live_label)], loc="outside upper left", ncols=1)
     save(fig, "offline_vs_live",
          f"The demo CNN (seed 1) reaches {val['top1'][0]:.1%} top-1 and {val['top3'][0]:.1%} top-3 accuracy on the "
-         f"{test_year} test set but only {val['top1'][1]:.1%} and {val['top3'][1]:.1%} on {n_live} labelled flows of "
-         f"one recording of own traffic in {year}.", s)
+         f"{test_year} test set (dataset labels, n={n_off:,}) but only {val['top1'][1]:.1%} (95% CI "
+         f"{ci['top1'][0]:.1%}–{ci['top1'][1]:.1%}) and {val['top3'][1]:.1%} ({ci['top3'][0]:.1%}–{ci['top3'][1]:.1%}) "
+         f"on {n_live} flows of one recording of own traffic in {year} with an SNI reference label (error bars: 95% "
+         f"Wilson intervals; the offline intervals are negligible, at most ±{max(off_half) * 100:.2f} pp, and not "
+         "drawn).", s)
 
 
 # ---------------------------------------------------------------- 6
+def cnn_probabilities(x):
+    """Softmax output of the demo model for one (3, L) PPI tensor, CPU."""
+    import torch
+    sys.path.insert(0, "src")
+    from models import PacketCNN1D
+    ck = torch.load("models/cnn.pt", map_location="cpu")
+    net = PacketCNN1D(ck["config"]["in_channels"], ck["config"]["num_classes"])
+    net.load_state_dict(ck["state_dict"])
+    net.eval()
+    with torch.no_grad():
+        return net(torch.tensor(x[None], dtype=torch.float32)).softmax(1)[0].numpy()
+
+
 def ppi_example(service="youtube"):
     s = Sources()
     cfg = json.load(open(PPI_CFG, encoding="utf-8"))
     L, div = s.get(PPI_CFG, "seq_len"), s.get(PPI_CFG, "size_divisor")
     ch = {c: cfg["channel_order"].index(c) for c in cfg["channel_order"]}
-    cls = json.load(open(META, encoding="utf-8"))["class_names"].index(service)
+    names = json.load(open(META, encoding="utf-8"))["class_names"]
+    cls = names.index(service)
     with np.load("results/predictions/cnn_seed1_preds.npz") as p:
         ok = (p["y_test_true"] == cls) & (p["y_test_pred"] == cls)
     with np.load("results/processed/test_data.npz") as z:
@@ -295,6 +329,10 @@ def ppi_example(service="youtube"):
     s.add(f"packet sizes, directions, log1p(IPT) of stored test row {row}", "results/processed/test_data.npz",
           f"X_ppi[{row}]", f"size x {div}; first '{service}' row with y_test_true == y_test_pred in "
           f"results/predictions/cnn_seed1_preds.npz and all {L} positions filled")
+    prob = cnn_probabilities(x)
+    pred, p_top = names[int(prob.argmax())], float(prob.max())
+    assert pred == service
+    s.add(f"{pred}, p = {p_top:.4f}", "models/cnn.pt", f"softmax top-1 for X_ppi[{row}]", "fresh CPU inference")
     pos, up = np.arange(1, L + 1), d > 0
     fig, (a, b) = plt.subplots(2, 1, figsize=SIZE, sharex=True, height_ratios=[1.35, 1])
     for m, sign, col in [(up, 1, C2S), (~up, -1, S2C)]:
@@ -302,8 +340,10 @@ def ppi_example(service="youtube"):
         b.bar(pos[m], ipt[m], 0.8, color=col)
     a.axhline(0, color=MUTED, lw=1)
     a.set_ylim(-1600, 1600)
-    a.set_yticks([-1000, 0, 1000], ["1000", "0", "1000"])
+    a.set_yticks([-1000, 0, 1000], ["−1000", "0", "1000"])
     a.set_ylabel("Payload\n(bytes)")
+    a.text(13.7, -1000, f"CNN: {pred}, p = {p_top:.2f}", ha="center", va="center", fontsize=LABEL, weight="bold",
+           bbox={"fc": "white", "ec": "none", "pad": 3})
     b.set_ylabel("log1p(IPT)")
     b.set_ylim(0, None)
     b.set_xlabel("Payload packet index")
@@ -316,7 +356,7 @@ def ppi_example(service="youtube"):
     fig.legend(handles=[Patch(color=C2S, label="client → server (up)"), Patch(color=S2C, label="server → client (down)")],
                loc="outside upper center", ncols=2, handletextpad=0.5)
     save(fig, "ppi_example",
-         f"CNN input of one correctly classified {service} flow from the test set: payload size (client up, server "
+         f"CNN input of one test-set {service} flow, correctly classified with p = {p_top:.2f}: payload size (client up, server "
          f"down) and log1p of the inter-packet time (IPT, in ms) for the first {L} payload packets.", s)
 
 
@@ -328,7 +368,7 @@ def pipeline():
     L = s.get(PPI_CFG, "seq_len")
     n_feat = len(json.load(open(FEATS, encoding="utf-8")))
     s.add(n_feat, FEATS, "(length of the list)")
-    W, H = 32, 11                                           # cm; wide: five stages at >= 14 pt do not fit 16 cm
+    W, H = 32, 15                                           # cm; wide: five stages at >= 14 pt do not fit 16 cm
     fig = plt.figure(figsize=(W * CM, H * CM))
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set(xlim=(0, W), ylim=(0, H))
@@ -344,33 +384,46 @@ def pipeline():
     def arrow(p, q, color=INK):
         ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=20, lw=2, color=color, shrinkA=0, shrinkB=0))
 
-    mid = 6.6
-    box(0.5, mid - 1.1, 4.5, 2.2, "Packets", "dumpcap")
-    box(6.3, mid - 1.1, 5.0, 2.2, "Flow assembler", "TCP flows")
-    box(13.0, 7.6, 5.2, 2.2, f"PPI {len(channels)} × {L}", "IPT, direction, size")
-    box(13.0, 3.4, 5.2, 2.2, f"{n_feat} flow stats", "bytes, packets, …")
-    for y, m, lab, tc in [(8.0, "cnn", "CNN", "white"), (4.9, "mlp", "MLP", INK), (2.7, "rf", "RF", INK)]:
-        box(20.3, y, 3.6, 1.4, lab, fc=COLOR[m], ec=COLOR[m], tc=tc)
-    box(26.2, 7.6, 5.3, 2.2, "Top-3 services", "web UI")
+    def lane(y, h, title):
+        ax.add_patch(FancyBboxPatch((0.3, y), W - 0.6, h, boxstyle="round,pad=0,rounding_size=0.3", fc="#FAFAFA",
+                                    ec=GRID, lw=1.5))
+        ax.text(0.9, y + h - 0.75, title, ha="left", va="center", fontsize=17, weight="bold")
+
+    def model(x, y, m, lab):
+        box(x, y, 3.6, 1.6, lab, fc=COLOR[m], ec=COLOR[m], tc="white" if m == "cnn" else INK)
+
+    ppi = (f"PPI {len(channels)} × {L}", "IPT, direction, size")
     # docs/demo_design.md section 0: the CNN is the only live model; MLP and RF are evaluated offline only
-    ax.text(24.2, 4.5, "offline\ncomparison\nonly", ha="left", va="center", fontsize=14, color=INK)
-    arrow((5.0, mid), (6.3, mid))
-    arrow((11.3, mid + 0.4), (13.0, 8.7))
-    arrow((11.3, mid - 0.4), (13.0, 4.5), NEUTRAL)
-    arrow((18.2, 8.7), (20.3, 8.7))
-    arrow((18.2, 4.8), (20.3, 5.6), NEUTRAL)
-    arrow((18.2, 4.2), (20.3, 3.4), NEUTRAL)
-    arrow((23.9, 8.7), (26.2, 8.7))
-    # reference label: dashed side path that bypasses the models
-    ax.plot([8.8, 8.8, 28.85], [mid - 1.1, 1.0, 1.0], ls=(0, (5, 3)), lw=2, color=MUTED)
-    ax.add_patch(FancyArrowPatch((28.85, 1.0), (28.85, 7.6), arrowstyle="-|>", mutation_scale=20, lw=2,
-                                 ls=(0, (5, 3)), color=MUTED, shrinkA=0, shrinkB=0))
-    ax.text(18.8, 1.0, "SNI: reference label only, never a model input", ha="center", va="center", fontsize=15,
-            style="italic", color=INK, bbox={"fc": "white", "ec": "none", "pad": 4})
+    lane(6.9, 7.8, "Live demo")
+    y, mid = 10.4, 11.5
+    box(0.9, y, 4.4, 2.2, "Packets", "dumpcap")
+    box(6.9, y, 5.0, 2.2, "Flow assembler", "TCP flows")
+    box(13.5, y, 5.2, 2.2, *ppi)
+    model(20.3, mid - 0.8, "cnn", "CNN")
+    box(25.5, y, 5.6, 2.2, "Top-3 services", "web UI")
+    for x0, x1 in [(5.3, 6.9), (11.9, 13.5), (18.7, 20.3), (23.9, 25.5)]:
+        arrow((x0, mid), (x1, mid))
+    # reference label: dashed side path that bypasses the model
+    dash = {"ls": (0, (5, 3)), "lw": 2, "color": MUTED}
+    ax.plot([9.4, 9.4, 28.3, 28.3], [y, 8.2, 8.2, y - 0.5], **dash)
+    ax.add_patch(FancyArrowPatch((28.3, y - 0.6), (28.3, y), arrowstyle="-|>", mutation_scale=20, lw=2, color=MUTED,
+                                 shrinkA=0, shrinkB=0))
+    ax.text(18.85, 8.2, "SNI: reference label only, never a model input", ha="center", va="center", fontsize=15,
+            style="italic", color=INK, bbox={"fc": "#FAFAFA", "ec": "none", "pad": 4})
+
+    lane(0.3, 6.2, "Offline evaluation (CESNET-TLS22)")
+    box(1.6, 1.6, 5.2, 2.2, *ppi)
+    model(8.8, 1.9, "cnn", "CNN")
+    arrow((6.8, 2.7), (8.8, 2.7))
+    box(17.6, 1.6, 5.2, 2.2, f"{n_feat} flow stats", "bytes, packets, …")
+    model(25.5, 3.1, "mlp", "MLP")
+    model(25.5, 0.8, "rf", "RF")
+    arrow((22.8, 3.0), (25.5, 3.9))
+    arrow((22.8, 2.4), (25.5, 1.6))
     save(fig, "pipeline",
-         f"Captured packets are assembled into flows whose {len(channels)} × {L} packet sequence the CNN classifies "
-         f"live into top-3 services in the web UI, the MLP and RF on {n_feat} flow statistics are compared offline "
-         "only, and the SNI is a reference label, never a model input.", s)
+         f"In the live demo, captured packets are assembled into flows whose {len(channels)} × {L} packet sequence (PPI) "
+         "the CNN classifies into top-3 services in the web UI, with the SNI as reference label only and never as a model "
+         f"input; offline, on CESNET-TLS22, the CNN (PPI) is compared with the MLP and RF ({n_feat} flow statistics).", s)
 
 
 FIGURES = {f.__name__: f for f in (main_results, ablation_waterfall, chrono_validation, per_day, offline_vs_live,

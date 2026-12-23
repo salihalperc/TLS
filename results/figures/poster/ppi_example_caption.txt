@@ -1,6 +1,7 @@
-CNN input of one correctly classified youtube flow from the test set: payload size (client up, server down) and log1p of the inter-packet time (IPT, in ms) for the first 30 payload packets.
+CNN input of one test-set youtube flow, correctly classified with p = 0.93: payload size (client up, server down) and log1p of the inter-packet time (IPT, in ms) for the first 30 payload packets.
 
 Sources (value <- file : key):
 - 30 <- artifacts/ppi_config.json : seq_len
 - 1500 <- artifacts/ppi_config.json : size_divisor
 - packet sizes, directions, log1p(IPT) of stored test row 122 <- results/processed/test_data.npz : X_ppi[122] (size x 1500; first 'youtube' row with y_test_true == y_test_pred in results/predictions/cnn_seed1_preds.npz and all 30 positions filled)
+- youtube, p = 0.9348 <- models/cnn.pt : softmax top-1 for X_ppi[122] (fresh CPU inference)

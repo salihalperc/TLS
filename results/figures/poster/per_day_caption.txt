@@ -1,4 +1,4 @@
-CNN accuracy and macro-F1 over the 173 classes present on every day, per day of the test week (mean ± sample standard deviation, n=3 seeds; the y-axis does not start at zero).
+CNN accuracy and macro-F1 over the 173 classes present on every day, per day of the test week (mean ± sample standard deviation, n=3 seeds; the y-axis starts at 0.80).
 
 Sources (value <- file : key):
 - Mon <- results/cnn_per_day_test.json : days.20211011.weekday
