@@ -241,5 +241,25 @@ def test_columns_visible_in_all_modes_and_widths():
     print(f"    screenshots: {OUT}")
 
 
+def test_theme_param_wins_over_os_setting():
+    """/ follows the OS setting, /?theme=... overrides it, and /present loads the demo in the light theme."""
+    exe = find_chrome()
+    light, dark = "#f4f3f0", "#111110"                   # --surface-0 in style.css
+    with tempfile.TemporaryDirectory(prefix="tls_demo_ui_", ignore_cleanup_errors=True) as tmp, \
+            server(tmp) as (_, url), contextlib.closing(Page(exe, tmp)) as page:
+        page.cmd("Page.enable")
+        for os_theme, path, want in (("dark", "", dark), ("light", "", light), ("dark", "?theme=light", light),
+                                     ("light", "?theme=dark", dark), ("dark", "?theme=other", dark),
+                                     ("dark", "present", light)):
+            page.cmd("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": os_theme}])
+            page.cmd("Page.navigate", url=url + path)
+            win = "document.getElementById('demo').contentWindow" if path == "present" else "window"
+            page.wait(f"location.href === {url + path!r} && document.readyState === 'complete'"
+                      f" && !!{win}.document.querySelector('.off-table')")
+            got = page.js(f"{win}.getComputedStyle({win}.document.documentElement)"
+                          ".getPropertyValue('--surface-0').trim()")
+            assert got == want, (os_theme, path, got)
+
+
 if __name__ == "__main__":
     sys.exit(run(dict(globals())))

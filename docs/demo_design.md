@@ -135,6 +135,8 @@ One FastAPI process serves the UI, a WebSocket stream and REST endpoints. Captur
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/` | Static UI (`demo/web/index.html`) |
+| GET | `/present` | Presentation: exported slides plus the demo in an iframe as the live slide, `?live_after=6` (`demo/present.py`, section 8) |
+| GET | `/present/slides/{name}` | One exported slide PNG |
 | WS | `/ws` | Pushes `flow_update` and `stats` messages |
 | GET | `/api/status` | Mode, interface, model versions, uptime, flows seen |
 | POST | `/api/mode` | `{"mode": "live" \| "pcap" \| "dataset", "source": "..."}` |
@@ -180,6 +182,8 @@ One page, readable on a projector: large type, light theme, few colours. Plain H
 | Offline results panel | Test macro-F1 and accuracy of RF, MLP, CNN, test period, number of classes — read from files, not typed into HTML |
 
 Behaviour: new rows fade in; rows update in place; uncertain = grey italics with "?"; mismatches show predicted and reference side by side; toggle to hide flows whose SNI matches no training class; WebSocket drop → banner + reconnect every 2 s.
+
+**Presentation page (`/present`, Dec 31).** Slide PNGs from `scripts/export_slides.py` on a 16:9 stage, with one live slide: a header and the demo UI in a same-origin iframe, loaded as `/?theme=light` (`?theme=light|dark` wins over the OS setting; plain `/` follows it). The iframe is loaded once and hidden with `visibility`, so its size, its WebSocket and the running mode are kept between slides. One key handler listens in both windows; it ignores keys while an input or select has the focus. Entering the live slide never starts, switches or restarts a mode.
 
 ## 9. Demo modes and fallbacks
 
@@ -229,11 +233,12 @@ TLS/
     ├── server.py       # FastAPI app, /ws, REST
     ├── ws_clients.py   # one bounded queue + sender task per WebSocket client; slow clients are closed
     ├── config.yaml     # interface, tau, timeouts, N packets, ports, rf_enabled
-    ├── web/            # index.html, app.js, style.css
+    ├── present.py      # /present: slide list and page
+    ├── web/            # index.html, app.js, style.css; present.html, present.js, present.css
     ├── pipeline.py     # clock-driven core (FlowTable + inference), testable without a server
     ├── eval_pcap.py    # replays a pcap under all ipt_rounding modes (M3 task)
     ├── data/           # rehearsal.pcap (git-ignored)
-    ├── tests/          # 13 test files; tests/fixtures/ (own traffic) is git-ignored
+    ├── tests/          # 14 test files; tests/fixtures/ (own traffic) is git-ignored
     ├── run_demo.sh     # permission check + start capture + start server
     ├── VALIDATION.template.md  # tracked: structure and commands, all own-traffic values TBD
     └── VALIDATION.md   # git-ignored (own-traffic results)

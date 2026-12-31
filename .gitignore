@@ -48,3 +48,4 @@ results/demo_live_diagnosis.json
 results/archive_random_val/processed/*.npz
 results/archive_random_val/models/rf.joblib
 results/archive_random_val/predictions/rf_preds.npz
+docs/presentation/

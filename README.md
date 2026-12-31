@@ -168,6 +168,27 @@ reason. Fallback order if something fails: LIVE → PCAP → DATASET.
 To record the pcap for PCAP mode:
 `venv/bin/python -m demo.capture record --iface en0 --duration 600 --out demo/data/rehearsal.pcap`.
 
+**Presentation with the demo as a slide**
+
+`/present` shows the exported deck full screen (16:9, black borders) and the live demo as one more slide, in the same
+browser tab and without internet access.
+
+```bash
+brew install poppler                                # once: pdftoppm
+venv/bin/python scripts/export_slides.py            # docs/presentation/deck.pdf -> docs/presentation/slides/slide-NN.png
+./demo/run_demo.sh --iface en0                      # start in LIVE
+venv/bin/python -m demo.server --mode pcap          # or, if the capture check fails: start in PCAP (demo/data/rehearsal.pcap)
+```
+
+Open <http://127.0.0.1:8000/present>. The live slide comes after slide 6; `/present?live_after=N` moves it (0 = first).
+After a new export, reload the page.
+
+- Keys: → / Space / PageDown next, ← / PageUp previous, Home / End, F full screen. They also work after a click inside
+  the demo, except while the τ slider or the speed menu has the focus; a mouse change gives the focus back.
+- The demo is loaded once with the page and keeps running while other slides are shown. The mode buttons stay visible
+  on the live slide.
+- The PCAP replay starts with the server and is not restarted when you reach the live slide: click **PCAP** to restart it.
+
 **What the page shows**
 
 - *SNI (reference)*: the server name from the ClientHello and the training class it maps to. It is only the answer key

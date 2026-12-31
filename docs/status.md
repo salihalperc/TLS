@@ -8,7 +8,7 @@
 - `artifacts/` (label_map, scaler, ppi_config, feature_order) and `models/manifest.json` (metrics + SHA-256 of artifacts/models).
 - Derived (regenerate, don't edit by hand): `results/run_details.json`, `results/tables/*`, figures ← `scripts/regenerate_outputs.py`; manifest ← `scripts/update_manifest.py`.
 - Check everything: `venv/bin/python tests/test_artifacts.py` (8 tests; ~70 s, RF load dominates).
-- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (13 files since demo-ui-fix; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
+- Demo tests: `for t in demo/tests/test_*.py; do venv/bin/python $t; done` (14 files since demo-present; no pytest in venv; SKIP is reported, never counted as pass). Demo deps: `requirements-demo.txt`; capture needs Wireshark (dumpcap, tshark).
 
 ## Verified
 - Target service (APP), 183 classes = 186 datazoo known apps minus 3 removed by <500 rule on full train counts (apple-push, ctu-kosapi, eidentita).
@@ -380,6 +380,16 @@
 - Check (3 fresh processes each): cold first predict 1.0-26.8 ms, after warm-up 0.6-1.1 ms. So the cold inference does
   not explain 4-5 s, and the warm-up is not expected to shorten it noticeably. LIVE was not re-timed.
 - Tests: all demo tests 72/72 (13 files, 0 skipped; new test_warm_up_runs_once_and_is_not_counted), test_artifacts 8/8.
+
+## Presentation page (Dec 31, branch demo-present) - code DONE, deck export and manual check open
+- scripts/export_slides.py: docs/presentation/deck.pdf -> docs/presentation/slides/slide-NN.png, 1920x1080, with
+  pdftoppm (brew install poppler); PyMuPDF only as an optional fallback, not in requirements-demo.txt.
+- GET /present[?live_after=6] (demo/present.py, demo/web/present.*): slides plus one live slide with the demo UI in
+  an iframe that is loaded once, as /?theme=light (?theme=light|dark wins over the OS setting; plain / follows it). Entering the live slide never starts, switches or restarts a mode.
+- No change to model, feature or inference code. README "Live demo" has the commands and keys.
+- Tests: all demo tests 77/78 (14 files, 1 skipped: test_present.py::test_exported_deck, needs the exported deck),
+  tests/test_artifacts.py 8/8.
+- OPEN, manual (user): export the deck; check keyboard, focus and full screen on the presentation laptop.
 
 ## Public repo prep (Nov 11, not pushed)
 - Not a git repo yet. .gitignore, README.md (results table ← scripts/update_readme_results.py), LICENSE (MIT, code only), NOTICE.md (CESNET-TLS22 CC BY 4.0 attribution + changes, Chart.js MIT).

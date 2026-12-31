@@ -10,6 +10,8 @@ Run:   venv/bin/python -m demo.server            (DATASET; then open http://127.
 Refuses to run as root. In LIVE mode the server starts `python -m demo.capture live` as a child (normal user);
 only dumpcap touches BPF (ChmodBPF permission, or `sudo -n dumpcap` with --sudo-capture).
 
+Presentation: GET /present[?live_after=6] shows the exported slides with the demo as one more slide (demo/present.py).
+
 REST: GET /api/status[?refresh=true] (refresh re-checks which modes are available), GET /api/metrics,
 GET /api/flow/{id}, POST /api/pause {"paused": bool}, POST /api/mode {"mode": "live"|"pcap"|"dataset",
 "speed": optional}, POST /api/config {"tau": 0.0..tau_max}.
@@ -30,10 +32,11 @@ import time
 from typing import Callable, Optional, Set, Tuple
 
 import yaml
-from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi import Body, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+from demo import present
 from demo.flows import FlowTable
 from demo.inference import CnnPredictor
 from demo.pipeline import Pipeline
@@ -43,6 +46,7 @@ from demo.ws_clients import SlowClient, WsClient
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEMO_CONFIG = os.path.join(ROOT, "demo", "config.yaml")
 WEB = os.path.join(ROOT, "demo", "web")
+SLIDES = os.path.join(ROOT, "docs", "presentation", "slides")
 log = logging.getLogger("uvicorn.error")
 
 
@@ -320,7 +324,7 @@ class DemoState:
 def create_app(config_path: str = DEMO_CONFIG, kind: Optional[str] = None, speed: Optional[float] = None,
                autostart: bool = True, mode: str = "dataset", iface: Optional[str] = None,
                sudo_capture: bool = False, live_cmd=None, pcap_path: Optional[str] = None, pcap_speed=None,
-               live_check: Optional[Callable] = None) -> FastAPI:
+               live_check: Optional[Callable] = None, slides_dir: str = SLIDES) -> FastAPI:
     with open(config_path, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
@@ -343,6 +347,16 @@ def create_app(config_path: str = DEMO_CONFIG, kind: Optional[str] = None, speed
     @app.get("/")
     def index():
         return FileResponse(os.path.join(WEB, "index.html"))
+
+    @app.get("/present", response_class=HTMLResponse)
+    def present_page(live_after: int = Query(6, ge=0)):
+        return present.render(os.path.join(WEB, "present.html"), slides_dir, live_after)
+
+    @app.get("/present/slides/{name}")
+    def slide(name: str):
+        if name not in present.list_slides(slides_dir):
+            raise HTTPException(404, f"unknown slide {name}")
+        return FileResponse(os.path.join(slides_dir, name))
 
     @app.get("/api/status")
     async def status(refresh: bool = False):
